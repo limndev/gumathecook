@@ -1,0 +1,243 @@
+const $=s=>document.querySelector(s),app=$('#app');
+const fresh=()=>({stage:'home',plan:{},slot:'rice',msg:null,q:[],qi:0,shelves:{},sel:null,buy:{},wrong:[],ci:0,burn:0,put:{},hold:null,bite:null});
+let S=fresh(),C=null,raf=0;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const bat=w=>{const c=w.replace(/\(.*?\)/g,'').trim().slice(-1).charCodeAt(0)-44032;return c>=0&&c%28>0};
+const jo=(w,a,b)=>w+(bat(w)?a:b);
+const D=id=>DISH.find(d=>d.id==id);
+const opt=(p)=>p&&{d:D(p.id),m:p.m,o:D(p.id).m[p.m]};
+const bought=d=>S.buy[d.shelf]&&S.buy[d.shelf].sp;
+function info(slot){const x=opt(S.plan[slot]);if(!x)return null;const{d,m,o}=x;let name=o.name||d.name,sp=bought(d),tint;
+ if(sp&&d.id=='namul')name=sp+(m=='볶기'?'볶음':'초무침');
+ if(sp&&(d.id=='sweetfruit'||d.id=='sourfruit')){name=sp;tint=ITEM[sp].c}
+ return{d,m,o,name,t:o.t,n:o.n,look:o.look||d.look,tint,way:o.r?'밥 짓기':m,ck:COOK[d.id+m]||COOK[d.id],act:ACT[o.r||m]}}
+const pic=(slot,c)=>{const i=info(slot);return svg('0 0 200 150',dish(i.look,i.tint),c||'',i.name)};
+/* 조건 확인 */
+function check(plan){
+ const xs=SLOTS.map(([s])=>opt(plan[s])).filter(Boolean),n=[0,1,2,3,4,5].map(k=>xs.reduce((a,x)=>a+x.o.n[k],0));
+ const t=new Set(xs.map(x=>x.o.t).filter(Boolean)),w=new Set(xs.map(x=>x.o.r||x.m));
+ const g=GOALS.map(q=>n[q.k]>=q.lo&&n[q.k]<=q.hi);
+ return{n,t,w,g,full:xs.length==6,ok:xs.length==6&&g.every(Boolean)&&t.size==5&&w.size>=3}}
+function advice(){ /* 지금 식단에서 가장 적게 바꾸는 정답 찾기 */
+ const L=SLOTS.map(([s])=>DISH.filter(d=>d.slot==s).flatMap(d=>Object.keys(d.m).map(m=>({id:d.id,m}))));let best=null,bc=9;
+ (function go(i,p,c){if(c>=bc)return;if(i==6){if(check(p).ok){best={...p};bc=c}return}const s=SLOTS[i][0],cur=S.plan[s];
+  shuf(L[i]).sort((a,b)=>(cur&&b.id==cur.id&&b.m==cur.m)-(cur&&a.id==cur.id&&a.m==cur.m)).forEach(x=>go(i+1,{...p,[s]:x},c+(cur&&cur.id==x.id&&cur.m==x.m?0:1)))})(0,{},0);
+ const [s,l]=SLOTS.find(([s])=>!S.plan[s]||S.plan[s].id!=best[s].id||S.plan[s].m!=best[s].m),x=opt(best[s]);
+ return{s,txt:`${jo(l,'을','를')} ‘${x.o.name||x.d.name+' '+x.m}’${bat((x.o.name||x.m).slice(-1))?'으':''}로 바꿔 보는 건 어때요?${bc>1?` 그다음 ${bc-1}가지를 더 고치면 조건에 맞출 수 있어요.`:' 이것만 바꾸면 조건에 모두 맞아요.'}`}}
+/* 상 위 자리 */
+const POS={rice:[22,70],soup:[51,70],spoon:[79,70],a:[13.5,25],b:[38,25],c:[62,25],d:[86.5,25]};
+const WD=p=>p in{rice:1,soup:1,spoon:1}?30:24.4;
+const SPOON=svg('0 0 200 150',ln('M70 128L78 62','#8A4318',9,'opacity=".35"')+ln('M66 124L74 62','#D9DEE2',8)+el(76,42,15,24,'#C3CACF')+el(74,40,11,19,'#E9EDF0')+ln('M112 126L116 20M128 126L130 20','#C3CACF',6),'','숟가락과 젓가락');
+/* 공통 */
+const STEPS=[['plan','식단 짜기'],['mart','장보기'],['cook','요리하기'],['set','상 차리기']];
+function draw(top){
+ cancelAnimationFrame(raf);const i=STEPS.findIndex(s=>s[0]==(S.stage=='go'?'mart':S.stage));
+ $('#top').hidden=S.stage=='home';
+ $('#steps').innerHTML=STEPS.map((s,j)=>`<li class="${j==i?'on':j<i||S.stage=='end'?'ok':''}" ${j==i?'aria-current="step"':''}>${s[1]}</li>`).join('');
+ const act=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.f:null;
+ app.innerHTML=V[S.stage]();
+ if(top){scrollTo(0,0);app.focus({preventScroll:true})}else if(act){const e=app.querySelector(`[data-f="${act}"]`);e&&e.focus({preventScroll:true})}
+ if(S.stage=='cook'&&C&&C.ph=='heat'&&(C.fire||C.on))tick()}
+const V={};
+const say=(t,p,m)=>`<div class="in lead"><img class="${m?'m':''}" src="${m?MART:CHEF}" alt="${m?'장 보는 구마씨':'요리사 구마씨'}"><div><h2>${t}</h2><p>${p}</p></div></div>`;
+V.home=()=>`<section class="hero"><div class="in"><h1>오늘은 내가 요리사!</h1><p><span>안녕하세요, 요리사 구마씨예요!</span> <span>오늘 우리 모둠의 점심을 함께 책임져요.</span> <span>식단을 짜고, 장을 보고, 요리해서 밥상까지 차려 봐요.</span></p><button class="go" data-a="start">앞치마 두르기</button></div>
+<div class="pic">${homeArt()}</div></section>`;
+/* 1. 식단 */
+V.plan=()=>{const c=check(S.plan),s=S.slot,cur=S.plan[s],k=SLOTS.findIndex(x=>x[0]==s);
+ const spot={rice:'rice',soup:'soup',main:'b',veg:'a',side:'d',dessert:'c'};
+ return`${say('오늘 점심, 무엇을 차릴까요?','여섯 자리를 채워 초록 구간에 맞는 한 끼를 만들어요. 다섯 가지 맛이 반찬마다 하나씩 들어가고, 조리법은 세 가지 이상 써야 해요.')}
+<div class="in plan"><div><div class="sang">${SLOTS.map(([a,l])=>{const p=POS[spot[a]];return S.plan[a]?`<button class="pl" data-a="slot" data-v="${a}" style="left:${p[0]}%;top:${p[1]}%;width:${WD(spot[a])}%" aria-label="${l} 바꾸기">${pic(a)}</button>`:`<button class="ring ${a==s?'cur':''}" data-a="slot" data-v="${a}" style="left:${p[0]}%;top:${p[1]}%;width:21%">${l}</button>`}).join('')}<div class="pl" style="left:79%;top:70%;width:28%">${SPOON}</div></div>
+<div class="taste" aria-label="들어간 맛">${Object.entries(TASTES).map(([t,x])=>`<span class="${c.t.has(t)?'on':''}" style="--c:${x}">${t}</span>`).join('')}</div>${bars(c)}
+<p class="src">한 끼 열량은 학교급식 기준(초등 4~6학년 남 670kcal, 여 600kcal)을 바탕으로 했어요. 음식별 수치와 나트륨·식이섬유 목표는 수업용 어림값이에요.</p></div>
+<div><div class="tabs" role="tablist">${SLOTS.map(([a,l])=>`<button role="tab" aria-selected="${a==s}" class="${S.plan[a]?'f':''}" data-f="t${a}" data-a="slot" data-v="${a}">${l}</button>`).join('')}</div>
+${DISH.filter(d=>d.slot==s).map(d=>{const f=Object.values(d.m)[0],on=cur&&cur.id==d.id;return`<div class="opt">${svg('0 0 200 150',dish((on?d.m[cur.m]:f).look||d.look))}<div><h3>${d.name||d.ing}</h3><div class="ms">${Object.entries(d.m).map(([m,o])=>`<button data-a="pick" data-id="${d.id}" data-v="${m}" data-f="${d.id+m}" aria-pressed="${!!on&&cur.m==m}"><span>${m}</span><i>${o.t||'담백한 맛'}</i><small>${o.name&&o.name!=d.ing?o.name+' ':''}${o.n[0]}kcal, 나트륨 ${o.n[4]}mg</small></button>`).join('')}</div></div></div>`}).join('')}</div></div>
+<div class="foot"><div class="in"><p role="status">${S.msg||planMsg(c)}</p><div><button class="txt" data-a="advice">조언 듣기</button>${c.ok||k==5||c.full?`<button class="go" data-a="toMart" data-f="nx" ${c.ok?'':'disabled'}>장보러 가기</button>`:`<button class="go" data-a="next" data-f="nx" ${cur?'':'disabled'}>다음 자리</button>`}</div></div></div>`};
+const bars=c=>`<div class="bars">${GOALS.map((g,i)=>{const v=Math.round(c.n[g.k]*(g.k&&g.k!=4?10:1))/(g.k&&g.k!=4?10:1);return`<div class="bar ${c.g[i]?'ok':''}"><span>${g.n}</span><div class="t"><div class="z" style="left:${g.lo/g.max*100}%;right:${Math.max(0,100-g.hi/g.max*100)}%"></div><div class="v" style="width:${Math.min(100,v/g.max*100)}%"></div></div><span><b>${v}</b>${g.u} <small>${g.lo?g.hi==99?g.lo+' 이상':g.lo+'~'+g.hi:g.hi+' 이하'}</small></span></div>`}).join('')}</div>`;
+function planMsg(c){
+ if(!c.full)return`아직 ${SLOTS.filter(([s])=>!S.plan[s]).map(x=>x[1]).join(', ')} 자리가 비어 있어요.`;
+ if(c.ok)return'<b>훌륭한 식단이에요!</b> 이제 재료를 사러 가요.';
+ const m=[];GOALS.forEach((g,i)=>{if(!c.g[i])m.push(jo(g.n,'이','가')+(c.n[g.k]<g.lo?' 모자라요':' 많아요'))});
+ const no=Object.keys(TASTES).filter(t=>!c.t.has(t));if(no.length)m.push(no.join(', ')+'이 빠졌어요');if(c.w.size<3)m.push('조리법이 세 가지보다 적어요');return m.join('. ')+'.'}
+/* 2. 장보기 */
+function makeShelf(k){let a=[];
+ if(FRESH[k]){const f=FRESH[k],s=()=>f.sp[Math.random()*f.sp.length|0],farm=(f.place||'햇살시 ')+(f.place?'':['푸른','들꽃','솔밭','새벽'][Math.random()*4|0]+' 농장'),km=()=>4+(Math.random()*18|0);
+  const base=()=>({sp:s(),from:farm,km:km(),date:f.good,mk:f.cert,d:''});
+  a.push({...base(),ok:1});
+  f.bad.forEach(([d,why,date])=>a.push({...base(),d,why,date:date||f.good,tag:'신선도'}));
+  a.push({...base(),from:f.far[0],km:f.far[1],date:f.farDate||f.good,tag:'지역 식품',why:`신선하지만 약 ${f.far[1].toLocaleString()}km 떨어진 곳에서 왔어요. 멀리서 올수록 운반할 때 온실가스가 많이 나와요. 우리 지역(햇살시) 식품을 찾아요.`});
+  if(f.off){const[o,mo]=f.off[Math.random()*f.off.length|0];a.push({...base(),sp:o,from:'햇살시 온실(난방 재배)',tag:'제철 식품',why:`${jo(o,'은','는')} ${mo}이 제철이에요. 지금은 ${TODAY}! 제철이 아니면 온실을 데우느라 에너지를 많이 써요.`})}
+  else a.push({...base(),mk:Math.random()<.5?'맛보장':'프리미엄',tag:'인증 마크',why:'붙어 있는 표시는 가게에서 만든 광고 스티커예요. 나라에서 정한 식품 인증 마크가 있는지 확인해요.'});
+ }else{const p=PACK[k],b=()=>({pk:1,n:p.n,ing:p.ing,from:k=='gim'||k=='fishcake'?'햇살항 식품공장':'햇살시 식품공장',km:6+(Math.random()*14|0),date:'11월 2일',mk:p.cert,d:''});
+  a=[{...b(),ok:1},{...b(),n:p.hiN,tag:'영양 성분',why:`1회 제공량(${p.serv})에 든 ${jo(p.hi,'이','가')} 다른 제품보다 훨씬 많아요. 영양정보를 견주어 ${jo(p.hi,'이','가')} 적은 것을 골라요.`},{...b(),date:'10월 9일',tag:'소비기한',why:`소비기한이 10월 9일까지예요. 오늘은 ${TODAY}이니 이미 지났어요.`},{...b(),ing:p.farIng,from:p.far[0],km:p.far[1],tag:'지역 식품',why:`원재료명을 보면 주재료가 먼 나라에서 왔어요(약 ${p.far[1].toLocaleString()}km). 우리 지역 재료로 만든 제품을 찾아요.`},{...b(),mk:Math.random()<.5?'맛보장':'프리미엄',tag:'인증 마크',why:'붙어 있는 표시는 광고 스티커예요. HACCP(안전관리인증) 같은 식품 인증 마크를 찾아요.'}]}
+ return shuf(a).map((x,i)=>({...x,v:i}))}
+function toMart(){const need=[...new Set(SLOTS.map(([s])=>D(S.plan[s].id).shelf))],cat=k=>FRESH[k]?FRESH[k].cat:'가공';
+ const extra=[];[['과일','sweetfruit'],['채소','cabbage'],['달걀','egg'],['육류','pork'],['생선','mackerel'],['가공','tofu']].forEach(([c,k])=>{if(!need.some(n=>cat(n)==c))extra.push(k)});
+ S.q=[...need,...extra];S.need=need.length;S.qi=0;S.sel=null;S.buy={};S.wrong=[];S.shelves={};S.q.forEach(k=>S.shelves[k]=makeShelf(k));S.msg=null}
+const sprite=(k,x)=>svg('0 0 120 100',x.pk?packArt(PACK[k],x.v):SP[x.sp](x.d,k=='egg'?x.date:''));
+V.go=()=>`<div class="in trip"><img src="${MART}" alt="밀짚모자를 쓴 구마씨가 마트에서 장바구니 수레를 밀고 있는 그림"><div><h2>구마씨와 장 보러 왔어요</h2><p>진열대마다 다섯 개가 놓여 있어요. 이 가운데 구마씨의 약속을 모두 지키는 것을 하나씩 골라요.</p><ul><li><b>신선한가요?</b> 겉모습과 날짜를 살펴요.</li><li><b>우리 지역 식품인가요?</b> 햇살시에서 온 것을 골라요.</li><li><b>제철인가요?</b> 오늘은 ${TODAY}이에요.</li><li><b>인증 마크가 있나요?</b> 광고 스티커에 속지 않아요.</li><li><b>가공식품이라면?</b> 영양정보와 원재료명을 읽어요.</li></ul><p>살 것: <b>${S.q.slice(0,S.need).map(q=>(FRESH[q]||PACK[q]).t).join(', ')}</b>${S.q.length>S.need?`<br>내일 요리할 모둠을 위해 함께 살 것: <b>${S.q.slice(S.need).map(q=>(FRESH[q]||PACK[q]).t).join(', ')}</b>`:''}</p><button class="go" data-a="enter">진열대로 가기</button></div></div>`;
+V.mart=()=>{const k=S.q[S.qi],T=FRESH[k]||PACK[k],it=S.shelves[k],x=S.sel!=null?it[S.sel]:null,got=S.buy[k];
+ let p='';if(!x)p=`<div class="in" style="padding-block:28px 60px"><p style="font-size:18px">진열대에서 하나를 집어 자세히 살펴보세요. 다섯 개 가운데 조건에 모두 맞는 것은 하나뿐이에요.</p>${tip(k,T)}</div>`;
+ else p=`<div class="in look"><div class="big">${sprite(k,x)}</div><div><h3>${x.pk?T.t:x.sp}</h3>
+<dl><dt>생산지</dt><dd>${x.from}</dd><dt>이동 거리</dt><dd>약 ${x.km.toLocaleString()}km</dd><dt>${x.pk?'소비기한':T.date}</dt><dd>${x.date}${x.pk?'까지':''}</dd></dl>
+${x.pk?label(T,x):''}<div class="marks">${mark(x.mk)}<p>${got?'':'이 표시는 식품 인증 마크일까요?'}</p></div>
+${got?`<p class="say good" role="status"><b>잘 골랐어요!</b> 신선하고, 우리 지역에서 왔고, ${T.off?'제철이고, ':''}${x.mk} 인증 마크도 있어요.</p>`:''}${got?'':tip(k,T)}</div></div>`;
+ return`${say(T.t+' 고르기',`오늘은 ${TODAY}, 우리 학교는 햇살시에 있어요. ${T.serv?'영양정보와 원재료명, 소비기한, 인증 마크':'겉모습, 생산지, '+(T.off?'제철, ':'')+'인증 마크'}를 꼼꼼히 보고 골라요.`,1)}
+<div class="in memo" aria-label="장보기 목록">${S.q.map((q,i)=>`<span class="${i==S.qi?'on':S.buy[q]?'ok':''}">${(FRESH[q]||PACK[q]).t}${i>=S.need?'(내일 재료)':''}</span>`).join('')}</div>
+<div class="mart"><div class="in shelf">${it.map((y,i)=>`<button data-a="sel" data-v="${i}" data-f="s${i}" class="${y.no?'no':''}" aria-pressed="${S.sel===i}" ${got?'disabled':''} aria-label="${i+1}번 ${y.pk?T.t:y.sp}">${sprite(k,y)}<em>${y.pk?T.t+' '+'가나다라마'[i]:y.sp}</em></button>`).join('')}</div></div>${p}
+<div class="foot ${x&&x.no?'no':''}"><div class="in"><p role="status">${got?`<b>${jo(T.t,'을','를')} 담았어요!</b> ${S.qi+1<S.q.length?`이제 ${S.q.length-S.qi-1}가지 남았어요.`:'장보기를 모두 마쳤어요.'}`:!x?'진열대에서 하나를 눌러 보세요.':x.no?`<b>${jo(x.tag,'을','를')} 다시 봐요.</b> ${x.why}`:'꼼꼼히 살펴봤나요? 이것으로 정했다면 담아요.'}</p>${got?`<button class="go" data-a="nextShelf" data-f="b">${S.qi+1<S.q.length?'다음: '+(FRESH[S.q[S.qi+1]]||PACK[S.q[S.qi+1]]).t+' 고르기':'주방으로 가기'}</button>`:`<button class="go" data-a="${x&&x.no?'other':'buy'}" data-f="b" ${x?'':'disabled'}>${x&&x.no?'다른 것 고르기':'장바구니에 담기'}</button>`}</div></div>`};
+const tip=(k,T)=>`<details><summary>고르는 방법 보기</summary><p>${T.tip||'1회 제공량을 확인하고 나트륨과 당류를 견주어 봐요. 원재료명은 많이 들어간 순서로 적혀 있어요. 소비기한이 남았는지, HACCP 마크가 있는지도 확인해요.'}</p><p>식품 인증 마크: 유기농, 무농약, GAP(우수관리), 무항생제, 동물복지, HACCP(안전관리). 그림은 알아보기 쉽게 단순하게 그렸어요.</p></details>`;
+const label=(T,x)=>{const n=x.n,r=[['나트륨',n[1],'mg',2000],['탄수화물',n[2],'g',324],['당류',n[3],'g',100],['지방',n[4],'g',54],['단백질',n[5],'g',55]];return`<div class="nut"><h4><span>영양정보 1회 제공량 ${T.serv}</span><span>${n[0]}kcal</span></h4><table>${r.map(q=>`<tr><td>${q[0]}</td><td><b>${q[1]}${q[2]}</b></td><td>${Math.round(q[1]/q[3]*100)}%</td></tr>`).join('')}</table><p>%는 1일 영양성분 기준치에 대한 비율</p><p><b>원재료명</b> ${x.ing}</p><p><b>알레르기 유발 물질</b> ${T.al}</p></div>`};
+/* 3. 요리 */
+const E=[450,292,128,38];
+function newCook(){const i=info(SLOTS[S.ci][0]),r=n=>n=='X'?bought(i.d):n;
+ C={ph:'tool',g:i.ck[1].map(a=>a.map(r)),gi:0,in:[],d:0,fire:0,st:0,arm:0,lid:0,wet:0,err:0,msg:`<b>${i.way}</b> ${i.act[3]} 어떤 도구를 쓸까요?`};C.all=shuf([...C.g.flat(),...i.ck[2]]);
+ if(i.ck[0]=='cooker'){C.ph='wash';C.in=[i.d.ing,'물'];C.msg=`<b>밥 짓기</b> ${i.act[3]} 먼저 ${jo(i.d.ing,'을','를')} 씻어요. 첫 물은 얼른 헹궈 버려요.`}}
+function itemArt(n){const t=ITEM[n];let g=sh(36);
+ if(t.k=='bottle')g+=pa('M42 40Q42 32 50 28V12H70V28Q78 32 78 40V92H42Z',lt(t.c,.55))+pa('M42 48H78V92H42Z',t.c)+pa('M48 6H72V16H48Z','#D93A26')+pa('M42 56H78V78H42Z','#FFF8E8')+`<text x="60" y="71" text-anchor="middle" font-size="${n.length>3?8:11}" font-weight="700" fill="#3A1D0A">${n}</text>`;
+ else if(t.k=='cup')g+=pa('M80 44Q106 44 102 64Q98 80 78 78','none','stroke="#D7E4E8" stroke-width="7"')+pa('M32 34H88L82 92H38Z','#EEF6F8')+pa('M34 50H86L82 91H38Z',t.c)+el(60,50,26,5,lt(t.c,.35))+el(60,34,28,5.5,'none','stroke="#C9DCE2" stroke-width="2.5"');
+ else g+=pa('M12 56Q16 92 46 93H74Q104 92 108 56Z','#EADBC4')+pa('M12 56Q16 92 46 93H56Q28 84 24 56Z','#FFFFFF')+el(60,56,48,15,'#FFFFFF')+el(60,57,43,12,t.s?'#E4D3B8':t.liq)+(t.s?heap(t.s=='dot'?[['dot',t.c,34,1.3]]:t.s=='grain'?[['grain',t.c,46,1.1]]:t.s=='fillet'?[['fillet',t.c,2,.72]]:[[t.s,t.c,7,.95]],60,54,32,8,t.s=='fillet'?6:14):'');
+ return svg('0 0 120 100',g)}
+function inside(){ /* 도구 안의 내용물 */
+ let liq=null;const ps=[],q=C.d/72;C.in.forEach(n=>{const t=ITEM[n];if(t.liq&&!(TL()=='steamer'&&n=='물'))liq=liq&&n=='식용유'?liq:t.liq;
+  if(t.s){const c=q<=1?mix(t.c,t.cc||t.c,Math.max(0,q)):mix(t.cc||t.c,'#2B1409',Math.min(.75,(q-1.17)*2>0?(q-1.17)*2:0));ps.push([t.s,c,t.n||(t.s=='dot'?16:t.s=='grain'?70:9),t.s=='dot'?1.3:t.s=='grain'?(n.startsWith('불린')?1.6:1.3):1.35])}});
+ if(C.ph=='wash'&&C.st<3)liq=mix('#F1EFE2','#CFEAF2',C.st/3);const[x,y,rx,ry]=box();const oil=TL()=='pan'&&liq==ITEM.식용유.liq;return(liq?el(x,y,rx,ry,q>1.17?dk(liq,.4):liq,oil?'opacity=".4"':'')+el(x-rx*.3,y-ry*.35,rx*.35,ry*.16,lt(liq,.6),'opacity=".6"'):'')+heap(ps,x,y-4,rx*.78,ry*.6,C.st&&TL()=='pan'?4:8)}
+const TL=()=>C.ph=='wash'||C.ph=='soak'?'bowl':info(SLOTS[S.ci][0]).ck[0];
+const box=()=>({cooker:[450,254,112,26],pan:[450,318,142,34],pot:[450,268,124,30],fryer:[450,262,114,28],steamer:[450,228,118,28],bowl:[450,280,150,40]})[TL()];
+function vessel(){const t=TL(),[x,y,rx,ry]=box(),steel='#C9D0D4',b='#8E989E';
+ const potb=(top,rx,ry,c,h=366)=>pa(`M${450-rx} ${top}V${h-24}Q${450-rx} ${h} ${450-rx+34} ${h}H${450+rx-34}Q${450+rx} ${h} ${450+rx} ${h-24}V${top}Z`,c)+pa(`M${450-rx} ${top}V${h-24}Q${450-rx} ${h} ${450-rx+34} ${h}H${450-rx+56}Q${450-rx+26} ${h-10} ${450-rx+26} ${top}Z`,lt(c,.45))+[-1,1].map(s=>ln(`M${450+s*rx} ${top+22}Q${450+s*(rx+34)} ${top+22} ${450+s*(rx+30)} ${top+44}L${450+s*rx} ${top+46}`,'#3A2A22',10)).join('')+el(450,top,rx,ry,lt(c,.6))+el(450,top+2,rx-8,ry-5,dk(c,.45));
+ let back='',front='';
+ if(t=='pan'){back=pa('M585 312L835 268Q850 268 850 280Q850 292 838 294L590 340Z','#3A2A22')+pa('M296 312Q300 366 350 366H550Q600 366 604 312Z','#4B4340')+pa('M296 312Q300 366 350 366H380Q330 350 326 312Z','#6E6460')+el(450,312,154,40,'#6E6460')+el(450,316,146,36,'#2C2624')}
+ else if(t=='pot')back=potb(258,134,36,'#E5622A');
+ else if(t=='fryer')back=potb(252,124,34,steel);
+ else if(t=='steamer'){back=potb(300,134,36,steel)+(C.in.includes('물')?el(450,304,120,27,'#BFE3EE'):'')+pa('M326 218V300Q326 326 450 328Q574 326 574 300V218Z','#D8A55A')+[240,262,284].map(q=>ln(`M327 ${q}Q450 ${q+30} 573 ${q}`,'#A9742E',3)).join('')+el(450,218,124,33,'#EBC588')+el(450,222,116,28,'#C28F48')+ln('M345 222H555M380 206L520 238M380 238L520 206','#A9742E',2)}
+ else if(t=='cooker'){const w='#FFF9EC',sd='#E4D3B8',cl=C.lid;
+  back=ln('M572 356Q660 372 676 300V262','#3A2A22',6)+pa('M654 224h44v40h-44Z','#FFFFFF')+pa('M664 238h24v26h-24Z','#3A2A22');
+  if(!cl)back+=pa('M338 244Q330 124 450 118Q570 124 562 244Q450 262 338 244Z',sd)+pa('M346 240Q340 134 450 128Q560 134 554 240Q450 256 346 240Z',w)+el(450,190,84,46,'#C9D0D4')+el(450,190,70,37,'#AEB8BD');
+  back+=pa('M316 250Q306 360 352 384H548Q594 360 584 250Z',sd)+pa('M316 250Q306 360 352 384H520Q556 350 552 250Z',w)+pa('M362 384h34v8h-34ZM504 384h34v8h-34Z','#3A2A22');
+  if(!cl)back+=el(450,250,134,34,'#E5622A')+el(450,253,120,28,'#5B5450');
+  else front=pa('M314 254Q318 176 450 170Q582 176 586 254Q450 300 314 254Z','#E5622A')+pa('M330 236Q344 186 440 182Q360 196 346 240Z','#F59A6C')+el(500,192,17,6,'#7E3A10')+pa('M426 262h48v18h-48Z','#C9D0D4');
+  front+=pa('M392 300H508Q516 300 516 308V356Q516 364 508 364H392Q384 364 384 356V308Q384 300 392 300Z','#4B4340')+pa('M394 308H466V356H394Z','#D7EBC4')+`<text id="lcd" x="430" y="338" text-anchor="middle" font-size="${C.on?19:15}" font-weight="700" fill="#1F3A1A">${lcd()}</text>`+el(491,332,15,15,C.on?'#D93A26':'#F2A02B')}
+ else back=pa('M282 270Q296 372 410 376H490Q604 372 618 270Z',steel)+pa('M282 270Q296 372 410 376H440Q330 350 318 270Z','#EDF1F3')+el(450,270,168,46,'#F4F7F8')+el(450,274,158,41,'#A9B3B8');
+ if(C.lid&&t!='cooker'){const ly=t=='steamer'?218:258,lr=t=='steamer'?126:136;front=pa(`M${450-lr} ${ly}Q${450-lr+8} ${ly-66} 450 ${ly-70}Q${450+lr-8} ${ly-66} ${450+lr} ${ly}Q450 ${ly+52} ${450-lr} ${ly}Z`,'#E4F1F5','opacity=".62"')+ln(`M${450-lr} ${ly}Q450 ${ly+52} ${450+lr} ${ly}`,b,6)+pa(`M434 ${ly-86}H466V${ly-68}H434Z`,'#3A2A22')+ln(`M${450-lr*.6} ${ly-34}Q420 ${ly-56} 440 ${ly-56}`,'#FFFFFF',5)}
+ return back+`<g id="inn">${inside()}</g>`+front}
+const lcd=()=>C.on?C.d<70?'취사':'뜸':C.water?'준비':'대기';
+/* 벽시계: 불리는 동안 바늘이 돌아가요 */
+const clock=()=>{const m=C.soak=='30분'?180:C.soak=='4시간'?1440:C.soak=='10분'?60:0;return el(570,82,38,38,'#7E3A10')+el(570,82,32,32,'#FFFFFF')+[0,90,180,270].map(a=>`<g transform="rotate(${a} 570 82)">${ln('M570 54v6','#3A1D0A',3)}</g>`).join('')+`<g transform="rotate(-60 570 82)"><g class="${C.soak?'spin':''}" style="--a:${m/12}deg">${ln('M570 82V65','#3A1D0A',5)}</g></g><g class="${C.soak?'spin':''}" style="--a:${m}deg">${ln('M570 82V57','#D93A26',3)}</g>`+el(570,82,3,3,'#3A1D0A')};
+function flames(){if(!C.fire)return'';const h=[0,16,28,42][C.fire];return`<g class="fl">${[-90,-60,-30,0,30,60,90].map(a=>pa(`M${450+a-13} 392Q${450+a-16} ${388-h*.5} ${450+a} ${388-h}Q${450+a+16} ${388-h*.5} ${450+a+13} 392Z`,'#F0641E')+pa(`M${450+a-7} 392Q${450+a-8} ${390-h*.3} ${450+a} ${390-h*.6}Q${450+a+8} ${390-h*.3} ${450+a+7} 392Z`,'#FFD23F')).join('')}</g>`}
+function kitchen(){const t=C.ph=='tool'?null:TL(),bowl=t=='bowl',rc=t=='cooker';
+ let g=pa('M-900 0H1800V340H-900Z','#FFE08A')+[...Array(4)].map((_,r)=>ln(`M-900 ${r*76+30}H1800`,'#F7CB5B',3)+[...Array(27)].map((_,c)=>ln(`M${c*100-900+(r%2)*50} ${r*76+30}v76`,'#F7CB5B',3)).join('')).join('');
+ g+='<g transform="translate(238)">'+pa('M60 26H250V130H60Z','#FFFFFF')+pa('M68 34H242V122H68Z','#BFE3EE')+pa('M68 98Q110 78 150 98T242 90V122H68Z','#7DB860')+ln('M155 30V126','#FFFFFF',7)+'</g>'+guma(30,92,258);
+ if(C.ph=='wash'||C.ph=='soak')g+=clock();
+ g+=ln('M650 50H862','#7E3A10',8)+[[690,'l'],[746,'s'],[806,'w']].map(([x,k])=>ln(`M${x} 50V120`,'#8E989E',6)+(k=='l'?pa(`M${x-20} 116H${x+20}Q${x+18} 144 ${x} 146Q${x-18} 144 ${x-20} 116Z`,'#C9D0D4'):k=='s'?pa(`M${x-15} 114H${x+15}V152H${x-15}Z`,'#D9752B'):el(x,136,15,25,'none','stroke="#8E989E" stroke-width="4"')+ln(`M${x} 112V160`,'#8E989E',3))).join('');
+ g+=pa('M-900 326H1800V440H-900Z','#D9752B')+pa('M-900 326H1800V338H-900Z','#F6AA5C');
+ if(rc);else if(bowl)g+=pa('M210 356H690L720 398H180Z','#EBC588')+pa('M180 398H720V412H180Z','#B9823F');
+ else g+=pa('M250 366H650L690 420H210Z','#4B4340')+pa('M210 420H690V440H210Z','#2C2624')+el(450,392,128,17,'#2C2624')+[-1,1].map(s=>el(450+s*190,404,14,6,'#D93A26')).join('');
+ if(t){if(!bowl&&!rc)g+=flames()+ln('M318 374H582M345 374V392M555 374V392','#1C1614',9);
+  g+=el(450,rc?391:bowl?380:372,rc?140:bowl?120:100,rc?9:7,'#1C1614','opacity=".3"')+vessel();
+  if((C.fire||C.on)&&C.d>25&&t!='bowl')g+=`<g>${(rc?[500]:[390,450,510]).map(x=>`<g class="st">${ln(`M${x} ${rc?180:box()[1]-60}q-14 -18 0 -34t0 -34`,'#FFFFFF',11,'opacity=".75"')}</g>`).join('')}</g>`;
+  if(C.arm)g+=`<g class="arm">${t=='bowl'?pa('M780 300L640 236Q600 214 560 246L520 276Q536 300 566 284Q590 300 622 288L740 350Z','#FFD9B0')+pa('M744 262Q870 300 910 470H780Q776 376 700 336Z','#FFFFFF'):ln(`M740 236L${520} ${box()[1]-2}`,'#B9823F',12)+pa(`M${496} ${box()[1]-10}L${532} ${box()[1]-22}L${544} ${box()[1]}L${506} ${box()[1]+12}Z`,'#8A4F1E')+pa('M850 196L772 212Q738 208 722 234Q716 262 742 264Q770 266 790 254L850 258Z','#FFD9B0')+pa('M800 194Q960 158 1010 270L1060 470H930L900 340Q880 276 812 268Z','#FFFFFF')}</g>`}
+ return svg('0 0 900 440',g).replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')}
+V.cook=()=>{if(!C)newCook();const[s,l]=SLOTS[S.ci],i=info(s);let b='',steps='';
+ if(i.ck[0]=='cooker'&&C.ph!='done'){const k=C.ph=='wash'?0:C.ph=='soak'?1:C.on?C.d<70?3:4:C.lid?3:2;steps=`<p class="rs" aria-label="밥 짓기 과정">${RICE.map((x,j)=>`<span class="${j==k?'on':j<k?'ok':''}" ${j==k?'aria-current="step"':''}>${x}</span>`).join('')}</p>`}
+ const ck=C.ph=='heat'&&TL()=='cooker';
+ if(C.ph=='wash')b=`<div class="fire"><button class="go act" data-a="wash" data-f="act">쌀 씻기 ${C.st}/3</button></div>`;
+ else if(C.ph=='soak')b=`<div class="fire">${['10분','30분','4시간'].map(x=>`<button class="lv" data-a="soak" data-v="${x}" data-f="${x}" aria-pressed="${C.soak==x}" ${C.soak?'disabled':''}>${x} 불리기</button>`).join('')}</div>`;
+ else if(ck&&!C.water)b=`<div class="fire">${[2,4,6].map(x=>`<button class="lv" data-a="water" data-v="${x}" data-f="w${x}">물 눈금 ${x}</button>`).join('')}</div>`;
+ else if(ck)b=`<div class="fire"><button class="lv" data-a="lid" data-f="lid" aria-pressed="${!!C.lid}" ${C.on?'disabled':''}>${C.lid?'뚜껑 열기':'뚜껑 닫기'}</button><button class="go act" data-a="on" data-f="on" ${C.on?'disabled':''}>${C.on?C.d<70?'취사 중':'뜸 들이는 중':'취사 누르기'}</button></div>`;
+ else if(C.ph=='tool')b=`<div class="ings tools">${Object.entries(TOOLS).map(([t,n])=>`<button data-a="tool" data-v="${t}" data-f="${t}">${toolArt(t)}${n}</button>`).join('')}</div>`;
+ else if(C.ph=='put')b=`<div class="ings">${C.all.map(n=>`<button class="${C.in.includes(n)?'used':''}" ${C.in.includes(n)?'disabled':''} data-drag="${n}" data-f="${n}">${itemArt(n)}${n}</button>`).join('')}</div>`;
+ else if(C.ph=='heat'){const cold=!i.act[2];b=`${cold?'':`<div class="gauge"><div class="t"><div class="n" id="ndl" style="left:${C.d}%"></div></div><div class="gl"><span>덜 익음</span><span>알맞게 익음</span><span>탐</span></div></div>`}<div class="fire">${cold?'':['약불','중불','센불'].map((f,j)=>`<button class="lv" data-a="fire" data-v="${j+1}" data-f="v${j}" aria-pressed="${C.fire==j+1}">${f}</button>`).join('')}<button class="go act" data-a="act" data-f="act" ${(!cold&&!C.fire&&i.act[1]>1)||(i.act[1]==1&&C.lid)?'disabled':''}>${i.act[0]}${i.act[1]>1?` ${Math.min(C.st,i.act[1])}/${i.act[1]}`:''}</button>${cold?'':`<button class="go" data-a="off" data-f="off" ${C.fire?'':'disabled'}>불 끄기</button>`}</div>`}
+ else b=`<div class="fire"><button class="go act" data-a="nextDish" data-f="nd">${S.ci<5?`다음 요리: ${info(SLOTS[S.ci+1][0]).name}`:'상 차리러 가기'}</button></div>`;
+ return`<div class="in lead"><div><h2>${i.name}</h2><p>${l}, 여섯 가지 중 ${S.ci+1}번째 요리. ${C.ph=='tool'?'':TIPS[TL()]}</p></div></div><div class="scene" id="scene">${C.ph=='done'?plated(s):kitchen()}</div><div class="counter"><div class="in">${steps}<div class="talk"><img src="${CHEF}" alt=""><p class="say ${C.err?'bad':C.ph=='done'?'good':''}" role="status">${C.msg}</p></div>${b}</div></div>`};
+const plated=s=>{const i=info(s);return svg('0 0 900 440',pa('M-900 0H1800V440H-900Z','#FFC72C')+el(450,250,380,230,'#FFDC75')+guma(20,84,258)+pa('M-900 318H1800V440H-900Z','#E98A38')+pa('M-900 318H1800V330H-900Z','#F6AA5C')+`<g transform="translate(250 82) scale(2)">${dish(i.look,i.tint)}</g>`,'',i.name).replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')};
+function toolArt(t){const o=C,k=S.ci;let g;const c='#C9D0D4';
+ if(t=='cooker')g=pa('M18 46Q14 82 32 91H88Q106 82 102 46Z','#E4D3B8')+pa('M18 46Q14 82 32 91H78Q92 78 90 46Z','#FFF9EC')+pa('M17 48Q20 18 60 16Q100 18 103 48Q60 62 17 48Z','#E5622A')+el(76,23,7,2.6,'#7E3A10')+pa('M42 64H78V84H42Z','#4B4340')+pa('M46 68H64V80H46Z','#D7EBC4')+el(71,74,4,4,'#F2A02B');
+ else if(t=='pan')g=pa('M84 60L118 44V54L86 72Z','#2C2624')+pa('M8 60Q10 86 30 86H70Q90 86 92 60Z','#6E6460')+el(50,60,42,12,'#8A807B')+el(50,61,38,10,'#2C2624');
+ else if(t=='bowl')g=pa('M10 48Q16 90 48 91H72Q104 90 110 48Z',c)+el(60,48,50,14,'#F4F7F8')+el(60,49,46,12,'#A9B3B8');
+ else{const f=t=='fryer'?c:t=='pot'?'#E5622A':c,y=t=='steamer'?62:46;g=ln(`M22 ${y+8}H10V${y+18}H22M98 ${y+8}H110V${y+18}H98`,'#3A2A22',5)+pa(`M22 ${y}V84Q22 91 32 91H88Q98 91 98 84V${y}Z`,f)+el(60,y,38,10,lt(f,.6))+el(60,y+1,34,8,t=='fryer'?'#F7D66B':dk(f,.45))+(t=='steamer'?pa('M25 34V62Q60 74 95 62V34Z','#D8A55A')+ln('M26 48Q60 60 94 48','#A9742E',2.5)+el(60,34,35,10,'#EBC588')+el(60,35,31,8,'#C28F48'):'')+(t=='fryer'?pa('M84 14H90V48H84Z','#FFFFFF')+el(87,14,7,7,'#D93A26'):'')}
+ return svg('0 0 120 100',sh(40)+g)}
+let last=0;
+function tick(){last=performance.now();const i=info(SLOTS[S.ci][0]),step=t=>{if(!C||C.ph!='heat'||!(C.fire||C.on)||S.stage!='cook')return;const dt=Math.min(.1,(t-last)/1000);last=t;const o=C.d;C.d+=dt*(C.on?18:[0,6,10,18][C.fire]);
+  if(C.on){if(C.d>=100)return done();if(o<70&&C.d>=70){C.msg='밥이 다 익었어요. 이제 뚜껑을 열지 않고 뜸을 들여요. 남은 김이 쌀알 속까지 고루 퍼져요.';return draw()}}
+  const n=$('#ndl');if(n)n.style.left=Math.min(100,C.d)+'%';
+  if(C.d>=100)return burnt('앗, 타 버렸어요! 초록 구간에서 불을 꺼야 해요. 새 재료로 다시 해 봐요.');
+  if((o/5|0)!=(C.d/5|0)){const e=$('#inn');if(e)e.innerHTML=inside();if(o<=25&&C.d>25){$('#scene').innerHTML=kitchen()}}
+  raf=requestAnimationFrame(step)};cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
+function burnt(m){S.burn++;C.d=0;C.fire=0;C.st=0;C.lid=0;C.err=1;C.msg=m;draw()}
+function add(n){if(C.ph!='put'||C.in.includes(n))return;C.err=0;const g=C.g[C.gi];
+ if(!C.g.flat().includes(n)){C.err=1;C.msg=n=='물'&&TL()=='fryer'?'<b>위험해요!</b> 뜨거운 기름에 물이 닿으면 기름이 사방으로 튀어요.':`${jo(n,'은','는')} 이 요리에 어울리지 않아요. 다른 재료를 골라요.`}
+ else if(!g.includes(n)){C.err=1;C.msg=`순서를 생각해 봐요. ${jo(g.filter(x=>!C.in.includes(x)).join(', '),'을','를')} 먼저 넣어요.`}
+ else{C.in.push(n);if(g.every(x=>C.in.includes(x)))C.gi++;C.msg=`${jo(n,'을','를')} 넣었어요. ${C.gi<C.g.length?'다음에는 무엇을 넣을까요?':''}`;
+  if(C.gi>=C.g.length){C.ph='heat';if(TL()=='cooker'){C.msg='우리 모둠은 네 명이라 쌀을 4컵 넣었어요. 물은 밥솥 안쪽의 어느 눈금까지 부을까요?';return draw()}const a=info(SLOTS[S.ci][0]).act;C.msg=a[2]?a[1]==1?`재료가 다 들어갔어요. ${jo(a[0].split(' ')[0],'을','를')} 덮고 ${a[2]}로 익히다가 초록 구간에서 불을 꺼요.`:`재료가 다 들어갔어요. ${a[2]}로 켜고 ‘${a[0]}’를 ${a[1]}번 하면서 초록 구간에서 불을 꺼요.`:`‘${a[0]}’를 ${a[1]}번 눌러 완성해요.`}}
+ draw()}
+function done(){const i=info(SLOTS[S.ci][0]);C.ph='done';C.fire=0;C.on=0;C.err=0;C.msg=`<b>${i.name} 완성!</b> ${i.ck[3]}${i.t?` 이 음식에서 느낄 맛은 <b>${i.t}</b>이에요.`:' 밥은 담백해서 여러 반찬의 맛을 받쳐 줘요.'}`;draw()}
+/* 4. 상 차리기 */
+const BITS=['spoon','dessert','main','rice','side','soup','veg'];
+const bitPic=b=>b=='spoon'?SPOON:pic(b),bitName=b=>b=='spoon'?'수저':info(b).name;
+V.set=()=>{const at=p=>Object.keys(S.put).find(b=>S.put[b]==p),left=BITS.filter(b=>!S.put[b]);
+ return`${say('밥상을 차려요','음식을 고른 다음 상의 빈자리를 눌러 놓거나, 끌어다 놓아요. 먹는 사람은 상의 아래쪽에 앉아요. 밥과 국, 수저는 어디에 놓을까요?')}
+<div class="in set"><div class="sang" id="sang">${Object.entries(POS).map(([p,[x,y]])=>{const b=at(p);return b?`<button class="pl" data-a="back" data-v="${b}" style="left:${x}%;top:${y}%;width:${WD(p)}%" aria-label="${bitName(b)} 다시 들기">${bitPic(b)}</button>`:`<button class="ring" data-a="spot" data-v="${p}" data-spot="${p}" data-f="p${p}" style="left:${x}%;top:${y}%;width:21%" aria-label="${p in{rice:1,soup:1,spoon:1}?'앞줄':'뒷줄'} 빈자리"></button>`}).join('')}</div>
+<div><p class="say ${S.err?'bad':''}" role="status">${S.msg||'놓을 음식을 골라요.'}</p>${left.length?`<div class="bits">${left.map(b=>`<button data-bit="${b}" data-f="b${b}" aria-pressed="${S.hold==b}">${bitPic(b)}${bitName(b)}</button>`).join('')}</div>`:'<button class="go" data-a="finish" data-f="fin">잘 먹겠습니다!</button>'}</div></div>`};
+function place(b,p){const fix={rice:'밥은 먹는 사람의 왼쪽 앞에 놓아요.',soup:'국은 밥의 오른쪽에 놓아요.',spoon:'수저는 국의 오른쪽에 놓아요.'};S.err=0;
+ if(fix[b]?b!=p:fix[p]){S.err=1;S.msg=fix[b]||'앞줄에는 밥과 국, 수저를 놓아요. 반찬과 후식은 뒷줄에 놓아요.'}
+ else{S.put[b]=p;S.hold=null;S.msg=Object.keys(S.put).length==7?'<b>한 상이 차려졌어요!</b> 우리나라 밥상차림대로 잘 놓았어요.':`${jo(bitName(b),'을','를')} 놓았어요.`}draw()}
+/* 5. 완성 */
+const BITE={짠맛:'짭조름해요. 밥과 함께 먹으니 간이 딱 맞아요.',단맛:'은은하게 달콤해요. 혀끝부터 기분이 좋아져요.',신맛:'새콤해요! 침이 고이고 입맛이 돌아요.',감칠맛:'입안에 오래 남는 깊은 맛, 감칠맛이에요.',쓴맛:'쌉쌀해요. 천천히 씹으니 향이 올라와요.'};
+V.end=()=>{const c=check(S.plan),w={};S.wrong.forEach(x=>(w[x.tag]=w[x.tag]||[]).push(x));
+ return`<div class="end"><div class="in"><h2 style="font-size:clamp(32px,5.5vw,52px)">우리 모둠 밥상 완성!</h2><p role="status" style="margin-top:8px;font-size:18px">${S.bite?`<b>${info(S.bite).name}</b> ${info(S.bite).t?info(S.bite).t+'. '+BITE[info(S.bite).t]:'담백해요. 꼭꼭 씹으면 은은한 단맛도 나요.'}`:'음식을 눌러 한 입씩 맛보세요.'}</p>
+<div class="pair"><img src="${CHEF}" alt="요리사 구마씨"><div class="sang">${Object.entries(S.put).map(([b,p])=>`<${b=='spoon'?'div':'button'} class="pl" ${b=='spoon'?'':`data-a="bite" data-v="${b}" data-f="e${b}" aria-label="${bitName(b)} 맛보기"`} style="left:${POS[p][0]}%;top:${POS[p][1]}%;width:${WD(p)}%">${bitPic(b)}</${b=='spoon'?'div':'button'}>`).join('')}</div></div></div></div>
+<div class="in"><div style="padding-top:34px"><h3>오늘의 식단표</h3><table class="rec"><thead><tr><th>음식</th><th>맛</th><th>조리법</th><th>주재료와 온 곳</th><th>인증</th></tr></thead><tbody>${SLOTS.map(([s])=>{const i=info(s),b=S.buy[i.d.shelf];return`<tr><td><b>${i.name}</b></td><td>${i.t||'담백한 맛'}</td><td>${i.way}</td><td>${b.sp||PACK[i.d.shelf].t}, ${b.from} (약 ${b.km}km)</td><td>${b.mk}</td></tr>`}).join('')}</tbody></table></div>
+<div class="two"><div><h3>한 끼 영양</h3>${bars(c)}</div><div><h3>장보기에서 다시 살펴본 것</h3>${S.wrong.length?`<ul>${Object.entries(w).map(([t,a])=>`<li><b>${t}</b> ${a.map(x=>x.n).join(', ')}</li>`).join('')}</ul>`:'<p style="margin-top:10px">모든 재료를 한 번에 골랐어요. 눈썰미가 대단해요!</p>'}
+<h3 style="margin-top:22px">모둠 친구들과 이야기해요</h3><ul><li>식단을 짤 때 가장 맞추기 어려운 영양소는 무엇이었나요?</li><li>지역 식품과 제철 식품을 고르면 나와 환경에 어떤 점이 좋을까요?</li><li>오늘 배운 것 중 집에서 해 볼 수 있는 요리는 무엇인가요?</li></ul></div></div>
+<p style="padding-bottom:44px"><button class="go" data-a="again">처음부터 다시 하기</button></p></div>`};
+/* 누르기 */
+const A={
+ start(){S.stage='plan';draw(1)},again(){S=fresh();C=null;draw(1)},
+ slot(e){S.slot=e.v;S.msg=null;draw()},
+ pick(e){S.plan[S.slot]={id:e.id,m:e.v};S.msg=null;draw()},
+ next(){const k=SLOTS.findIndex(x=>x[0]==S.slot);S.slot=(SLOTS.slice(k+1).concat(SLOTS).find(([s])=>!S.plan[s])||SLOTS[k])[0];S.msg=null;draw()},
+ advice(){const a=advice();S.slot=a?a.s:S.slot;S.msg=a.txt;draw()},
+ toMart(){toMart();S.stage='go';draw(1)},enter(){S.stage='mart';draw(1)},
+ sel(e){S.sel=+e.v;draw();if(innerWidth<821)$('.look').scrollIntoView({block:'nearest'})},
+ buy(){const k=S.q[S.qi],x=S.shelves[k][S.sel];if(x.ok)S.buy[k]=x;else{x.no=1;S.wrong.push({tag:x.tag,n:x.sp||PACK[k].t})}draw()},
+ other(){S.sel=null;draw();$('.mart').scrollIntoView({block:'center'})},
+ nextShelf(){S.sel=null;if(++S.qi>=S.q.length){S.stage='cook';S.ci=0;C=null}draw(1)},
+ tool(e){const t=TL();if(e.v!=t){C.err=1;C.msg=t=='cooker'&&e.v=='pot'?'냄비로도 밥을 지을 수 있지만 불 조절이 어려워요. 오늘은 밥 짓는 전용 도구를 써 봐요.':`${jo(TOOLS[e.v],'은','는')} ‘${info(SLOTS[S.ci][0]).way}’에 알맞지 않아요. 다시 골라요.`}else{C.ph='put';C.err=0;C.msg=t=='cooker'?'밥솥에 쌀을 안쳐요. 무엇을 먼저 넣을까요? 재료를 끌어다 넣거나 눌러서 넣어요.':'재료를 끌어다 넣거나 눌러서 넣어요. 무엇을 가장 먼저 넣을까요?'}draw()},
+ wash(){C.st++;C.arm=1;C.err=0;C.msg=C.st<3?'살살 저어 씻고 뿌연 물을 따라 버려요. 새 물로 다시 헹궈요.':`물이 맑아졌어요. 이제 ${jo(info('rice').d.ing,'을','를')} 불려요. 얼마나 불리면 좋을까요?`;if(C.st>=3){C.ph='soak';C.arm=0}draw();C.arm=0},
+ soak(e){const id=S.plan.rice.id,q=SOAK[id],ing=D(id).ing;if(e.v!=q.ok){C.err=1;C.msg=q.no[e.v];return draw()}
+  C.err=0;C.soak=e.v;C.msg=`${e.v} 동안 불리는 중이에요. 쌀알이 물을 머금어 통통해져요.`;draw();const me=C;setTimeout(()=>{if(C!=me||S.stage!='cook')return;C.ph='tool';C.in=[];C.st=0;C.soak=0;C.msg=`<b>${jo(ing,'이','가')} 잘 불었어요.</b> 체에 밭쳐 물기를 뺐어요. 밥은 어떤 도구로 지을까요?`;draw()},2300)},
+ water(e){if(e.v=='4'){C.water=4;C.err=0;C.msg='쌀 4컵에 눈금 4, 딱 맞아요! 이제 뚜껑을 닫고 취사를 눌러요.'}else{C.err=1;C.msg=e.v=='2'?'물이 적으면 밥이 설익고 딱딱해요. 쌀을 몇 컵 넣었는지 떠올려 봐요.':'물이 너무 많으면 밥이 죽처럼 질어져요. 쌀을 몇 컵 넣었는지 떠올려 봐요.'}draw()},
+ lid(){C.lid=C.lid?0:1;C.err=0;C.msg=C.lid?'뚜껑을 딸깍 소리가 나게 닫았어요.':'뚜껑을 열었어요.';draw()},
+ on(){if(!C.lid){C.err=1;C.msg='뚜껑이 열려 있어요. 뚜껑을 닫아야 김이 새지 않고 밥이 익어요.';return draw()}C.on=1;C.err=0;C.msg='취사가 시작됐어요. 밥솥이 알아서 불을 조절해요.';draw()},
+ fire(e){const i=info(SLOTS[S.ci][0]);C.fire=+e.v;C.err=0;const w=['','약불','중불','센불'][C.fire];C.msg=w==i.act[2]?`${w}로 알맞게 익고 있어요.`:`${w}로 켰어요. 이 요리에는 ${jo(i.act[2],'이','가')} 더 알맞아요.`;draw()},
+ act(){const a=info(SLOTS[S.ci][0]).act;if(a[1]==1)C.lid=1;C.st++;C.arm=a[1]>1;C.err=0;if(!a[2]&&C.st>=a[1]){C.msg='거의 다 됐어요!';draw();const me=C;setTimeout(()=>{if(C==me)done()},700);return}draw();C.arm=0},
+ off(){const a=info(SLOTS[S.ci][0]).act;if(C.d>84)return burnt('조금 타 버렸어요. 탄 음식은 몸에 좋지 않아요. 새 재료로 다시 해 봐요.');
+  if(C.d<60){C.fire=0;C.err=1;C.msg='아직 덜 익었어요. 불을 다시 켜고 초록 구간까지 기다려요.';return draw()}
+  if(C.st<a[1]){C.err=1;C.d=40;C.fire=0;C.msg=a[1]==1?'뚜껑을 덮지 않아 김이 다 빠져나갔어요. 뚜껑을 덮고 다시 익혀요.':`한쪽만 익었어요. ‘${a[0]}’를 ${a[1]}번 채우며 골고루 익혀요.`;return draw()}
+  done()},
+ nextDish(){C=null;if(++S.ci>5){S.stage='set';S.msg=null}draw(1)},
+ spot(e){if(!S.hold){S.msg='먼저 놓을 음식을 골라요.';return draw()}place(S.hold,e.v)},
+ back(e){delete S.put[e.v];S.msg=null;S.err=0;draw()},
+ finish(){S.stage='end';S.bite=null;draw(1)},bite(e){S.bite=e.v;draw()}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.a)A[d.a](d);else if(ev.detail===0){if(d.drag)add(d.drag);if(d.bit){S.hold=d.bit;S.msg=`${jo(bitName(d.bit),'을','를')} 어디에 놓을까요?`;S.err=0;draw()}}});
+/* 끌기: 살짝 누르면 자동으로 넣고, 끌면 손을 따라와요 */
+let G=null;
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-drag],[data-bit]');if(!b||b.disabled||ev.button||G)return;ev.preventDefault();b.focus({preventScroll:true});
+ const g=document.createElement('div');g.className='ghost';g.innerHTML=b.querySelector('svg').outerHTML;G={g,b,x:ev.clientX,y:ev.clientY,id:ev.pointerId,mv:0}});
+document.addEventListener('pointermove',ev=>{if(!G||ev.pointerId!=G.id)return;if(!G.mv&&Math.hypot(ev.clientX-G.x,ev.clientY-G.y)<8)return;if(!G.mv){G.mv=1;document.body.append(G.g);G.b.style.opacity=.3}G.g.style.left=ev.clientX+'px';G.g.style.top=ev.clientY+'px'});
+const drop=ev=>{if(!G||ev.pointerId!=G.id)return;const{g,b,mv,x,y}=G,d=b.dataset;G=null;b.style.opacity='';
+ if(ev.type=='pointercancel'){g.remove();return}
+ if(d.drag){const r=$('#scene').getBoundingClientRect();
+  if(mv){g.remove();if(ev.clientY<r.bottom&&ev.clientY>r.top)add(d.drag);return}
+  document.body.append(g);const bx=box(),k=r.height/440,tx=r.left+r.width/2,ty=Math.max(60,r.bottom-(440-bx[1])*k);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){g.remove();return add(d.drag)}
+  g.style.left=x+'px';g.style.top=y+'px';const me=C;g.animate([{transform:'none'},{transform:`translate(${tx-x}px,${ty-y-40}px)`,offset:.75},{transform:`translate(${tx-x}px,${ty-y}px) scale(.8)`}],{duration:420,easing:'ease-in-out'}).onfinish=()=>{g.remove();if(C==me)add(d.drag)};
+ }else{g.remove();if(!mv){S.hold=d.bit;S.err=0;S.msg=`${jo(bitName(d.bit),'을','를')} 어디에 놓을까요?`;return draw()}
+  const t=document.elementsFromPoint(ev.clientX,ev.clientY).find(e=>e.dataset&&e.dataset.spot);if(t)place(d.bit,t.dataset.spot)}};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+const h=window.claude&&window.claude.hot;
+if(h&&h.snapshot)h.snapshot(()=>S);
+const boot=d=>{if(d&&d.stage)S=d;draw()};
+h&&h.ready?h.ready(boot):boot(h&&h.data);
