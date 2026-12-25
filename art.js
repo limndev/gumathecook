@@ -19,13 +19,23 @@ function piece(s,x,y,c,k=1,r=0){
  else if(s=='shroom')g=pa('M-4 -1Q-5 9 -3 11H4Q5 8 4 -1Z','#F3E0C0')+pa('M-15 1Q-14 -12 0 -12Q14 -12 15 1Q8 5 0 3Q-8 5 -15 1Z',c)+ln('M-7 -6L6 -6M0 -10L0 -2','#F3E0C0',2.4);
  else if(s=='sheet')g=pa('M-20 0L2 -10L21 -1L-1 10Z',dk(c,.5))+pa('M-20 -2L2 -12L21 -3L-1 8Z',c)+ln('M-10 -2L4 -8M-4 3L12 -4',lt(c,.18),1.6);
  else if(s=='roll')g=pa('M-12 -6V8Q0 17 12 8V-6Z',d)+el(0,-6,12,8,c)+ln('M7 -6Q6 -10 0 -10Q-7 -10 -7 -6Q-6 -2 0 -2Q3 -3 2 -6',dk(c,.35),1.8)+el(-3,-8,1.3,.9,'#4F9A3C')+el(4,-4,1.3,.9,'#EE7A28');
+ else if(s=='noodle')g=[-7,-3.5,0,3.5,7].map((q,i)=>{const e=`M-19 ${q+2}C-10 ${q-9-i%2*3} 2 ${q+9} 10 ${q-2}S19 ${q-4+i} 20 ${q+3}`;return ln(e,d,4.4)+ln(e,i%2?c:l,2.8)}).join('');
+ else if(s=='ovalet')g=el(0,2,15,8,dk(c,.22))+el(0,0,15,8,c)+el(-4,-2,5,2,'#FFFFFF');
+ else if(s=='inari')g=pa('M-18 7Q-17 -13 0 -14Q17 -13 18 7Q0 15 -18 7Z',d)+pa('M-18 4Q-17 -14 0 -15Q17 -14 18 4Q0 11 -18 4Z',c)+el(0,-9,10,4.5,'#FFFDF4')+el(-3,-10,2.4,1.2,'#E8DCC0')+el(4,-8,2.4,1.2,'#E8DCC0')+ln('M-12 1Q0 6 12 1',l,1.8);
+ else if(s=='jeon')g=el(0,2,18,10,d)+el(0,0,18,10,c)+pa('M-9 1Q-9 -6 0 -6Q9 -6 9 1Q0 4 -9 1Z','#8A5630')+ln('M-4 -3L4 -3','#F3E0C0',1.8);
+ else if(s=='patty')g=el(0,6,43,20,dk(c,.45))+el(0,0,43,20,c)+el(-14,-8,12,4,l,'opacity=".6"')+pa('M-30 -3Q-20 -15 0 -13Q26 -14 32 -2Q34 8 26 9Q22 2 14 6Q10 15 4 8Q-4 4 -12 8Q-20 13 -22 4Q-32 6 -30 -3Z',mix(c,'#D3381C',.6))+el(-6,-7,8,2.4,'#F08A6A','opacity=".7"');
+ else if(s=='katsu')g=[-34,-17,0,17,34].map((x,i)=>{const h=i==0||i==4?13:17;return `<g transform="translate(${x} 0) skewX(-12)">`+pa(`M-7.5 ${-h}h15v${h*2}q-8 4 -15 0Z`,dk(c,.35))+pa(`M-7.5 ${-h-3}h15v${h*2}q-8 4 -15 0Z`,c)+pa(`M4 ${-h-2}h3.5v${h*2-2}h-3.5Z`,'#F6E3CC')+el(-3,-6,2,1.4,l)+el(-2,3,2,1.4,dk(c))+'</g>'}).join('')+ln('M-38 -4Q-20 -12 -4 -3T34 -5','#6B2A12',5);
+ else if(s=='omelet')g=pa('M-50 10Q-48 -28 0 -30Q48 -28 50 10Q0 26 -50 10Z',dk(c,.3))+pa('M-50 6Q-48 -30 0 -32Q48 -30 50 6Q0 20 -50 6Z',c)+pa('M-36 -8Q-20 -25 4 -25Q-18 -18 -28 -4Z',l)+ln('M-24 -8Q-14 -20 -6 -8T12 -9T30 -10','#C9281C',7);
+ else if(s=='yolk')g=pa('M-23 1Q-22 -11 -8 -10Q2 -16 12 -10Q26 -8 23 3Q18 13 4 11Q-14 14 -23 1Z','#FFFFFF')+el(0,-1,9,6.5,dk(c,.2))+el(0,-2.5,9,6.5,c)+el(-3,-5,2.6,1.5,'#FFF0B8');
  else if(s=='grain')g=el(0,1,5,2.6,dk(c,.18))+el(0,0,5,2.6,c);
  else g=el(0,1,3.4,2.4,d)+el(0,0,3.4,2.4,c);
  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r}) scale(${k})">${g}</g>`}
 /* 타원 안에 조각 모아 담기 */
+const BIG={omelet:4,patty:4,katsu:4};
 function heap(ps,cx,cy,rx,ry,up=0){
  const a=[];let i=0;const tot=ps.reduce((s,p)=>s+p[2],0);
  ps.forEach(([s,c,n,k=1],j)=>{for(let q=0;q<n;q++,i++){
+  if(BIG[s]){a.push([cy+BIG[s],piece(s,cx+(tot>8?-4:0),cy-2,c,k,0)]);continue}
   const top=s=='dot',f=n==1&&!top?0:Math.sqrt((q+.5)/n)*(top?.8:.86),t=q*2.4+j*1.3;
   const x=cx+(n==1&&tot>2?rx*.72:f*rx*Math.cos(t)),y=cy+(n==1&&tot>2?ry*.45:f*ry*Math.sin(t))-up*(1-f);
   a.push([y+(top?60:0)+j*4,piece(s,x,y,c,k,s=='fillet'?(q%2?-8:6):((q*47+j*31)%50)-25)])}});
@@ -38,7 +48,7 @@ function dish(look,tint){
   g+=el(100,137,52,9,'#7A3410','opacity=".28"');
   g+=pa('M32 66Q36 124 74 134H126Q164 124 168 66Z','#E9DDCB')+pa('M32 66Q36 124 74 134H92Q56 118 50 66Z','#FFFFFF')+ln('M38 92Q100 116 162 92',v=='rice'?'#3E8E41':'#D93A26',4);
   g+=el(100,66,68,25,'#FFFFFF')+el(100,67,61,20.5,'#D9C9B2');
-  if(v=='rice')g+=pa('M41 66Q46 26 100 24Q154 26 159 66Q140 87 100 87Q60 87 41 66Z',dk(p,.1))+pa('M41 64Q46 26 100 24Q154 26 157 62Q126 76 96 72Q58 74 41 64Z',p)+[...Array(26)].map((_,i)=>{const t=i*2.4,f=Math.sqrt((i+.5)/26);return el((100+f*48*Math.cos(t)).toFixed(1),(53+f*20*Math.sin(t)).toFixed(1),4.4,2.1,i%2?lt(p,.7):dk(p,.12),`transform="rotate(${i*37%80-40} ${(100+f*48*Math.cos(t)).toFixed(1)} ${(53+f*20*Math.sin(t)).toFixed(1)})"`)}).join('');
+  if(v=='rice')g+=`<g transform="translate(0 66) scale(1 ${look.s||1}) translate(0 -66)">`+pa('M41 66Q46 26 100 24Q154 26 159 66Q140 78 100 78Q60 78 41 66Z',dk(p,.1))+pa('M41 64Q46 26 100 24Q154 26 157 62Q126 76 96 72Q58 74 41 64Z',p)+[...Array(26)].map((_,i)=>{const t=i*2.4,f=Math.sqrt((i+.5)/26);return el((100+f*48*Math.cos(t)).toFixed(1),(53+f*20*Math.sin(t)).toFixed(1),4.4,2.1,i%2?lt(p,.7):dk(p,.12),`transform="rotate(${i*37%80-40} ${(100+f*48*Math.cos(t)).toFixed(1)} ${(53+f*20*Math.sin(t)).toFixed(1)})"`)}).join('')+'</g>';
   else g+=el(100,69,58,18,look.l)+el(84,63,26,5,lt(look.l,.4),'opacity=".6"')+heap(p,100,68,44,11);
  }else{
   const sm=v=='small',rx=sm?72:92,ry=sm?31:39,cy=sm?100:94;
@@ -46,6 +56,8 @@ function dish(look,tint){
   if(look.l)g+=el(100,cy+1,rx*.68,ry*.62,look.l);
   g+=heap(p,100,cy-3,rx*.56,ry*.5,sm?13:17)}
  return g}
+/* 텃밭에서 거둘 때만 나오는 상태: small 덜 자람, bug 벌레 먹음 */
+const crop=(sp,d)=>d=='small'?sh(24)+`<g transform="translate(60 94) scale(.5) translate(-60 -94)">${SP[sp]('')}</g>`:d=='bug'?SP[sp]('')+[[44,40,5],[70,34,4.5],[60,54,6],[78,58,5],[42,66,4.5]].map(([x,y,q])=>el(x,y,q+1.5,q,'#5A3A1C')+el(x,y+.6,q,q-1.2,'#2E1A0C')).join('')+`<g transform="translate(66 46) rotate(-18)">${[-9,-3,3,9].map((a,i)=>el(a,i%2*-1.5,4.6,4.4,i%2?'#C7DE6A':'#A9C64A')).join('')+el(14,-2,4,4,'#6B4A1C')}</g>`:SP[sp](d);
 /* 장보기용 재료 그림 (120x100, 바닥 y=94). d: 상태 */
 const LEAFY={wilt:'#B9A548',spot:'#6FA843'};
 const spots=(pts,c='#4B2A17')=>pts.map(([x,y,r=4])=>el(x,y,r,r*.75,c,'opacity=".85"')).join('');
@@ -58,6 +70,10 @@ const SP={
  배추:d=>{const g=d=='wilt'?'#BFAE50':'#79B041',i=d=='wilt'?'#E8DFA0':'#EDF3B4';return sh(40)+(d=='wilt'?pa('M34 58Q8 62 10 92Q30 96 48 90Z','#A8923C')+pa('M86 58Q112 62 110 92Q90 96 72 90Z','#A8923C'):'')+pa('M26 56Q18 26 40 14Q50 2 62 8Q82 4 88 22Q104 34 94 62Q92 94 60 94Q28 94 26 56Z',dk(g,.2))+pa('M34 52Q28 26 46 18Q60 8 76 20Q92 34 86 56Q82 92 60 92Q38 92 34 52Z',g)+pa('M46 60Q42 34 60 26Q78 34 74 60Q72 92 60 92Q48 92 46 60Z',i)+ln('M60 90V44M60 70Q50 60 49 46M60 70Q70 60 71 46','#FFFFFF',4)+(d=='spot'?spots([[38,40,6],[82,48,7],[44,72,5],[78,76,6],[66,18,4]]):'')},
  무:d=>{const w=d=='wilt';return sh(34)+[[-16,6],[0,0],[16,6]].map(([a,b])=>w?ln(`M60 36Q${60+a*1.2} 14 ${60+a*2.6} 40`,'#A59A45',7):ln(`M60 36Q${60+a*.6} 18 ${60+a*1.5} ${4+b}`,'#4F9A3C',8)).join('')+pa('M36 46Q38 30 60 30Q82 30 84 46Q88 78 64 93Q60 96 56 93Q32 78 36 46Z',w?'#D9CDA8':'#F6F6EA')+pa('M36 46Q38 30 60 30Q82 30 84 46Q85 54 83 58Q60 66 37 58Q35 54 36 46Z',w?'#B9B377':'#A9CF6B')+(w?wr(42,52,40,34):'')+(d=='crack'?pa('M58 40L64 56L58 68L63 84L55 70L60 57Z','#6B4A2C'):'')+ln('M46 74h9M66 78h8','#CFCDB5',2)},
  표고버섯:d=>{const m=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">`+(d=='flat'?pa('M-6 0V26H6V0Z','#CDB48C')+pa('M-34 -2Q-30 -12 0 -12Q30 -12 34 -2L26 3L18 -1L8 5L-4 0L-16 5L-24 0Z','#6A4226')+ln('M-20 -7L-10 -3M4 -9L14 -3','#4B2A17',2):pa('M-7 4Q-8 24 -6 27H7Q9 22 7 4Z','#F3E3C6')+pa('M-26 6Q-26 -22 0 -22Q26 -22 26 6Q12 12 0 10Q-12 12 -26 6Z','#8E5A33')+ln('M-10 -10L10 -10M0 -17V-3M-17 -1L-9 2M12 1L18 -2','#E9CDA0',3)+(d=='spot'?spots([[-12,-6,7],[13,-2,6]],'#23130A'):''))+'</g>';return sh(46)+m(38,58,.95)+m(84,60,.9)+m(60,68,.95)},
+ 양송이버섯:d=>{const m=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">`+(d=='flat'?pa('M-8 0V24H8V0Z','#E6D8C0')+el(0,-2,31,13,'#D8C6A8')+el(0,1,26,9,'#4A332A')+[-18,-9,0,9,18].map(a=>ln(`M0 1L${a} ${8-Math.abs(a)*.2}`,'#7A5A4A',1.4)).join('')+el(0,3,8,4,'#E6D8C0'):pa('M-8 6V22Q0 27 8 22V6Z','#E9DCC6')+pa('M-25 8Q-27 -20 0 -21Q27 -20 25 8Q0 16 -25 8Z','#DCCDB2')+pa('M-25 5Q-27 -20 0 -21Q24 -20 21 5Q0 11 -25 5Z','#FBF6EB')+el(-9,-9,7,4,'#FFFFFF')+(d=='spot'?spots([[-10,-4,8],[12,-1,6]],'#8A5A30'):''))+'</g>';return sh(46)+m(36,60,.95)+m(86,60,.95)+m(60,70,1)},
+ 상추:d=>{const w=d=='wilt',g=w?'#BDB255':'#8CC152';return sh(40)+(w?[-31,-17,0,17,31]:[-34,-18,0,18,34]).map((a,i)=>{const y=w?60+Math.abs(a)*.45:20+Math.abs(a)*.7,x=60+a;return pa(`M60 92Q${x-22} ${y+34} ${x-19} ${y+14}q-5 -9 5 -12q2 -9 12 -6q9 -5 13 4q9 1 6 11Q${x+20} ${y+36} 60 92Z`,i%2?g:dk(g,.14))+ln(`M60 90Q${60+a*.6} ${y+34} ${x} ${y+12}`,'#EEF7D2',3.2)}).join('')+(d=='spot'?spots([[30,44,6],[84,40,7],[60,28,5],[48,62,5]],'#2A2012'):'')},
+ 시금치:d=>{const w=d=='wilt',g=w?'#A9A046':'#2F7D34';return sh(36)+[-36,-22,-8,8,22,36].map((a,i)=>{const x=60+a*(w?1.35:1.1),y=w?52+Math.abs(a)*.8:16+Math.abs(a)*.7;return ln(`M60 84Q${60+a*.4} 60 ${x} ${y+12}`,w?'#B9AE62':'#8CC46A',4.5)+`<g transform="translate(${x} ${y+8}) rotate(${a*(w?2.4:.8)})">`+pa('M0 -17Q13 -10 13 3Q11 14 0 15Q-11 14 -13 3Q-13 -10 0 -17Z',i%2?g:dk(g,.18))+ln('M0 12V-9M0 4L-6 -2M0 4L6 -2',lt(g,.35),1.6)+'</g>'}).join('')+pa('M52 80H68L64 94H56Z','#C9566A')+(d=='spot'?spots([[34,38,6],[86,40,6],[54,28,5],[70,54,5]],'#1E1A10'):'')},
+ 닭고기:d=>{const c=d=='dark'?'#B5A184':'#F9CDBB';return sh(50)+pa('M8 46H112L106 92H14Z','#FFFFFF')+pa('M8 46H112L110 56H10Z','#E7DFD6')+(d=='drip'?pa('M14 72H106L104 90H16Z','#B4202A','opacity=".8"')+el(60,74,46,6,'#C93742'):'')+[[36,58,-14],[80,56,12],[58,68,-4]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a})">`+pa('M-28 2Q-26 -17 -4 -17Q22 -18 27 -2Q24 15 0 15Q-24 15 -28 2Z',dk(c,.2))+pa('M-28 -1Q-26 -18 -4 -18Q22 -19 27 -4Q22 10 0 10Q-22 11 -28 -1Z',c)+ln('M-16 -6Q-2 -12 14 -7M-12 2Q2 -3 16 1',lt(c,.55),2.4)+(d=='dark'?spots([[-8,-4,5],[10,0,5]],'#6F6148'):'')+'</g>').join('')},
  연근:d=>{const c=d=='spot'?'#CDB182':'#EFD9AE';return sh(50)+pa('M10 60Q10 42 28 42H74V88H28Q10 88 10 70Z',dk(c,.2))+pa('M10 60Q10 42 28 42H74V76H28Q12 76 10 62Z',c)+ln('M26 44Q22 60 26 86','#A9854F',2)+el(78,65,22,26,dk(c,.25))+el(80,65,20,24,d=='hole'?'#E3CFA5':'#FFF6E0')+[0,1,2,3,4,5,6].map(i=>el(80+11*Math.cos(i*.9),65+14*Math.sin(i*.9),3.6,4.4,d=='hole'?'#17100B':'#C9A97A')).join('')+(d=='hole'?el(80,65,5,6,'#17100B'):el(80,65,2.5,3,'#C9A97A'))+(d=='spot'?spots([[30,58,8],[52,72,7],[58,52,5],[20,72,4]]):'')},
  치커리:d=>{const g=d=='wilt'?'#B7A84A':'#4F9E38';return sh(36)+[-34,-20,-7,7,20,34].map((a,i)=>{const y=d=='wilt'?54+Math.abs(a)*.7:12+Math.abs(a)*.6;const x=60+a*(d=='wilt'?1.5:1.1);return ln(`M60 90Q${60+a*.5} 60 ${x} ${y}`,i%2?g:dk(g,.18),13)+ln(`M60 88Q${60+a*.5} 60 ${x} ${y}`,'#E4F0BE',3)}).join('')+pa('M46 76H74V84H46Z','#F2A02B')+(d=='spot'?spots([[34,40,6],[84,38,6],[62,26,5],[50,54,5]],'#2A2012'):'')},
  고구마:d=>{const c=d=='wilt'?'#8E5A5E':'#B23F66';const m=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})">`+pa('M-42 4Q-30 -18 0 -17Q28 -16 42 0Q28 19 0 19Q-28 18 -42 4Z',dk(c,.3))+pa('M-42 2Q-30 -18 0 -17Q28 -16 42 0Q26 13 0 12Q-28 13 -42 2Z',c)+(d=='wilt'?wr(-24,-12,50,26):ln('M-22 -8Q-4 -13 12 -11',lt(c),3))+(d=='spot'?spots([[-18,0,7],[8,-6,6],[22,4,6],[-2,7,5]],'#1E120E'):'')+'</g>';return sh(48)+m(54,44,-8)+m(66,74,5)},
@@ -76,7 +92,7 @@ const SP={
  달걀:(d,no)=>sh(50)+[26,60,94].map((x,i)=>pa(`M${x-17} 60Q${x-15} 24 ${x} 22Q${x+15} 24 ${x+17} 60Q${x+14} 80 ${x} 80Q${x-14} 80 ${x-17} 60Z`,'#D79A63')+pa(`M${x-17} 58Q${x-15} 24 ${x} 22Q${x+12} 26 ${x+12} 58Q${x+8} 76 ${x-2} 77Q${x-14} 76 ${x-17} 58Z`,'#EDB985')+(d=='crack'&&i==1?ln(`M${x-12} 40L${x-5} 47L${x-8} 53L${x+1} 58L${x-2} 65L${x+7} 70`,'#4B2A17',2.6)+ln(`M${x-5} 47L${x+4} 43`,'#4B2A17',2):'')).join('')+pa('M4 66H116L110 93H10Z','#B9A48C')+pa('M4 66H116L114 73H6Z','#D2BFA8')+(no?`<text x="60" y="87" text-anchor="middle" font-size="11" font-weight="700" fill="#A3201A">${no}</text>`:'')
 };
 function bag(c,t,d,g){return sh(36)+pa('M28 20H92L98 90Q60 97 22 90Z',dk(c,.2))+pa('M28 20H86L90 90Q58 95 22 90Z',c)+pa('M30 8H90L92 22H28Z',lt(c,.3))+ln('M32 15H88',dk(c,.3),2,'stroke-dasharray="4 4"')+`<text x="58" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF">${t}</text>`+el(58,68,25,17,dk(g,.12))+[...Array(18)].map((_,i)=>{const f=Math.sqrt((i+.5)/18),x=58+f*20*Math.cos(i*2.4),y=68+f*12*Math.sin(i*2.4),b=d=='broken'&&i%2;return el(x.toFixed(1),y.toFixed(1),b?2:4.6,b?1.8:2.3,b?'#8A6428':g,`transform="rotate(${i*41%90-45} ${x.toFixed(1)} ${y.toFixed(1)})"`)}).join('')}
-const packArt=(p,v)=>{const alt=['#D93A26','#E56A1F','#3E8E41','#C98A12','#8E3B1B'][v];return sh(38)+pa('M20 16Q60 10 100 16L96 92Q60 97 24 92Z',dk(alt,.25))+pa('M20 16Q60 10 94 15L90 91Q58 95 24 92Z',alt)+pa('M20 16Q60 10 100 16L99 25Q60 19 21 25Z',lt(alt,.55))+`<text x="59" y="41" text-anchor="middle" font-size="${p.t.length>5?12:15}" font-weight="700" fill="#FFFFFF">${p.t}</text>`+el(58,68,29,19,'#FFF8E8')+heap({kimchi:[['leaf','#E4512A',6,.9]],tofu:[['cube','#FFF1CC',4,1.1]],gim:[['sheet','#22382A',3,1]],fishcake:[['meat','#E0A55C',5,1]],yogurt:[['dot','#D93A26',5,1.4],['cube','#F6DE94',3,.7]]}[Object.keys(PACK).find(k=>PACK[k]==p)],58,68,18,9)};
+const packArt=(p,v)=>{const alt=['#D93A26','#E56A1F','#3E8E41','#C98A12','#8E3B1B'][v];return sh(38)+pa('M20 16Q60 10 100 16L96 92Q60 97 24 92Z',dk(alt,.25))+pa('M20 16Q60 10 94 15L90 91Q58 95 24 92Z',alt)+pa('M20 16Q60 10 100 16L99 25Q60 19 21 25Z',lt(alt,.55))+`<text x="59" y="41" text-anchor="middle" font-size="${p.t.length>7?10:p.t.length>5?12:15}" font-weight="700" fill="#FFFFFF">${p.t}</text>`+el(58,68,29,19,'#FFF8E8')+heap(p.art,58,68,18,9)};
 /* 인증 마크: 실제 마크를 알아보기 쉽게 단순화 */
 function mark(m){
  const T=(t,y,s,c='#FFF')=>`<text x="50" y="${y}" text-anchor="middle" font-size="${s}" font-weight="700" fill="${c}">${t}</text>`;
@@ -86,7 +102,7 @@ function mark(m){
   HACCP:()=>el(50,50,43,40,'#1C5FA8')+el(50,50,37,34,'#FFFFFF')+T('HACCP',49,18,'#1C5FA8')+T('안전관리인증',63,10,'#1C5FA8')+T('식품의약품안전처',73,6.6,'#1C5FA8'),
   맛보장:()=>pa('M50 4L61 20L80 14L82 34L98 44L86 58L92 78L72 78L62 95L50 80L36 95L28 78L8 78L14 58L2 44L18 34L20 14L39 20Z','#E9A21B')+T('맛 보장',48,16)+T('100%',66,15),
   프리미엄:()=>el(50,50,43,43,'#8E3B1B')+el(50,50,38,38,'none','stroke="#F7D66B" stroke-width="2"')+T('프리미엄',48,16,'#F7D66B')+T('특선',66,14,'#F7D66B')};
- return `<svg viewBox="0 0 100 100" role="img" aria-label="${m} 표시">${M[m]()}</svg>`}
+ return !M[m]?'':`<svg viewBox="0 0 100 100" role="img" aria-label="${m} 표시">${M[m]()}</svg>`}
 /* 구마씨 (그림 파일은 build.py가 CHEF, MART 로 넣음) */
 const guma=(x,y,h)=>`<image href="${CHEF}" x="${x}" y="${y}" width="${h*.786}" height="${h}"/>`;
 const svg=(vb,g,c='',l='')=>`<svg viewBox="${vb}" class="${c}" ${l?`role="img" aria-label="${l}"`:'aria-hidden="true"'}>${g}</svg>`;
@@ -154,4 +170,64 @@ function eatArm(tx,ty,stick,bit){const hx=tx-138,hy=ty+26,d=`M124 548Q58 ${Math.
  if(bit)g+=`<g transform="translate(${tx} ${ty-(stick?0:8)})">${bit}</g>`;
  g+=el(hx,hy,35,33,SKIN,`stroke="${INK}" stroke-width="6"`)+ln(`M${hx+6} ${hy-14}q20 2 25 12M${hx+8} ${hy+3}q16 1 22 8`,INK,4);
  return g}
-const eatBit=(look,tint)=>look.v=='rice'?pa('M-27 4Q-24 -24 0 -25Q24 -24 27 4Q0 12 -27 4Z',look.p,'stroke="#B9A98C" stroke-width="3"')+[[-10,-8],[4,-14],[12,-4],[-2,-2]].map(([x,y])=>el(x,y,5,2.4,dk(look.p,.15))).join(''):look.v=='bowl'?el(0,7,26,9,look.l)+piece(look.p[0][0],0,-2,look.p[0][1],1.5):piece(look.p[0][0],0,0,tint||look.p[0][1],look.p[0][0]=='fillet'?1:2);
+const eatBit=(look,tint)=>look.v=='rice'?pa('M-27 4Q-24 -24 0 -25Q24 -24 27 4Q0 12 -27 4Z',look.p,'stroke="#B9A98C" stroke-width="3"')+[[-10,-8],[4,-14],[12,-4],[-2,-2]].map(([x,y])=>el(x,y,5,2.4,dk(look.p,.15))).join(''):look.v=='bowl'?el(0,7,26,9,look.l)+piece(look.p[0][0],0,-4,look.p[0][1],1.5):piece(look.p[0][0],0,0,tint||look.p[0][1],{fillet:1,patty:.8,katsu:.7,omelet:.65,jeon:1.7,inari:1.6}[look.p[0][0]]||2);
+
+
+/* 우리 학교 텃밭 (900x440). beds: [작물, 자란 정도 0~4, 심었는지], ev: 지금 생긴 일 */
+function plantArt(k,st,ev){const c=GROW[k].c,dry=ev=='dry',pale=ev=='food'?mix(c,'#E3D77A',.55):ev=='shade'?mix(c,'#C9CF8A',.45):c,q=dry?mix(c,'#B79A4A',.5):pale;let g='';
+ const lf=(a,h,w)=>dry?ln(`M0 0Q${a*.5} ${-h*.8} ${a*1.1} ${-h*.25}`,q,w):ln(`M0 0Q${a*.3} ${-h*.7} ${a} ${-h}`,q,w);
+ if(st==0)return GROW[k].how=='씨앗'?el(0,-3,16,5,'#6E3E1C')+el(-4,-5,2.4,1.6,'#F0DDAA')+el(5,-4,2.4,1.6,'#F0DDAA'):GROW[k].how=='줄기'?ln('M-20 -2Q0 -10 18 -22','#7A8F4A',5)+[[-2,-12],[10,-22],[20,-30]].map(([x,y])=>el(x,y,8,5.5,q)).join(''):lf(-14,20,7)+lf(14,20,7)+lf(0,26,7);
+ if(k=='sweetpotato'){for(let i=0;i<4+st*3;i++){const x=(i%2?1:-1)*(6+i*3.6),y=-4-(i*7%16);g+=pa(`M${x} ${y+6}q-13 -5 -8 -14q8 -5 8 2q0 -7 8 -2q5 9 -8 14Z`,i%3?q:dk(q,.15))}return g}
+ if(k=='radish'&&st>=3)g+=pa('M-13 4Q-14 -14 0 -14Q14 -14 13 4Z','#A9CF6B')+pa('M-13 4Q-13 -3 0 -3Q13 -3 13 4Z','#F6F6EA');
+ const h=14+st*11,n=st<2?2:st<4?4:5;
+ if(k=='cabbage'&&st>=3)return pa(`M-36 2Q-44 -26 -20 -34Q0 -52 20 -34Q44 -26 36 2Z`,dk(q,.2))+pa('M-24 2Q-28 -26 0 -34Q28 -26 24 2Z',q)+pa('M-13 2Q-15 -18 0 -25Q15 -18 13 2Z','#EDF3B4')+ln('M0 0V-18','#FFFFFF',3);
+ for(let i=0;i<n;i++){const a=(i-(n-1)/2)*(st<2?18:15);g+=`<g transform="translate(0 ${k=='radish'&&st>=3?-12:0})">${lf(a,h-Math.abs(a)*.35,k=='lettuce'?13:k=='spinach'?11:9)}</g>`}
+ return g}
+function gardenArt(beds,ev,did){const n=beds.length,nar=innerWidth<700,gap=n==4?8:18,R=nar?[138,762]:[172,884],W=Math.min(n==1?440:320,(R[1]-R[0]-gap*(n-1))/n),x0=(R[0]+R[1]-W*n-gap*(n-1))/2;
+ let g=pa('M-900 0H1800V270H-900Z','#BFE6F2')+el(760,70,38,38,'#FFD23F')+[[120,60],[520,44],[980,80],[-300,70]].map(([x,y])=>el(x,y,46,17,'#FFFFFF')+el(x+26,y-12,30,17,'#FFFFFF')).join('');
+ g+=pa('M-900 210Q-300 150 200 200T1000 185T1800 200V300H-900Z','#A9D18E');
+ g+=pa('M560 96H850V222H560Z','#F6E3BC')+pa('M548 82H862V100H548Z','#D9643A')+[580,634,688,742,796].map(x=>pa(`M${x} 116h36v30h-36ZM${x} 162h36v30h-36Z`,'#8FC7DC')).join('');
+ g+=[...Array(46)].map((_,i)=>pa(`M${-880+i*58} 214l9 -10l9 10v58h-18Z`,'#FFF3D6')).join('')+ln('M-900 230H1800M-900 254H1800','#EBD9B0',7);
+ g+=pa('M-900 264H1800V440H-900Z','#8FBF5A')+pa('M-900 264H1800V274H-900Z','#7DB04C')+guma(...(nar?[150,96,236]:[10,120,230]));
+ beds.forEach(([k,st,ok],i)=>{const x=x0+i*(W+gap),dr=ev=='dry';g+=el(x+W/2,406,W/2+6,12,'#5E8A38')+pa(`M${x+14} 330H${x+W-14}L${x+W} 396Q${x+W/2} 412 ${x} 396Z`,dr?'#B98A58':'#7E4A24')+pa(`M${x+14} 330H${x+W-14}L${x+W-10} 350H${x+10}Z`,dr?'#CDA170':'#96602F')+(dr?ln(`M${x+40} 372l16 -12l12 14l18 -10M${x+W-80} 378l14 -14l16 10l12 -10`,'#8E6338',3):ln(`M${x+24} 368H${x+W-24}M${x+18} 384H${x+W-18}`,'#6B3C1B',3));
+  const cnt=W>400?5:W>300?4:W>190?3:2;if(ok)for(let j=0;j<cnt;j++){const px=x+W*(j+.5)/cnt;g+=`<g transform="translate(${px} ${j%2?372:362})">${plantArt(k,st,ev)}</g>`;
+   if(ev=='weed')g+=[-26,28].map(a=>`<g transform="translate(${px+a} ${j%2?390:384})">${ln('M0 0Q-8 -14 -14 -24M0 0V-30M0 0Q8 -16 13 -22','#4E6B1E',4)}</g>`).join('');
+   if(ev=='bug')g+=`<g transform="translate(${px-6} ${342-st*4})">${[0,6,12,18].map((a,q)=>el(a,q%2*-2,4.5,4.3,q%2?'#F2C230':'#7A3A14')).join('')}</g>`+el(px+12,352-st*3,4,3,'#4A2A12')}
+  g+=pa(`M${x+W/2-34} 398h68v24h-68Z`,'#FFF3D6','stroke="#7E3A10" stroke-width="3"')+`<text x="${x+W/2}" y="416" text-anchor="middle" font-size="16" font-weight="700" fill="#3A1D0A">${GROW[k].n}</text>`});
+ if(ev=='shade')g+=pa('M170 250L910 236L940 300L150 316Z','#5E6B52','opacity=".9"')+pa('M150 316L940 300L960 440H140Z','#1E2A18','opacity=".34"')+ln('M172 252V420M912 238V420','#7E3A10',8);
+ if(did=='dry')g+=`<g class="rain">${[...Array(26)].map((_,i)=>ln(`M${200+i*27} ${286+i*37%50}v14`,'#4FA9CE',4)).join('')}</g>`;
+ if(did)g+=[[300,300],[520,286],[740,304]].map(([x,y])=>pa(`M${x} ${y-13}L${x+4} ${y-4}L${x+13} ${y}L${x+4} ${y+4}L${x} ${y+13}L${x-4} ${y+4}L${x-13} ${y}L${x-4} ${y-4}Z`,'#FFF3B0')).join('');
+ return svg('0 0 900 440',g).replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')}
+/* 돌보기 도구 (120x100) */
+const FTOOL={
+ 물뿌리개:()=>sh(38)+ln('M78 50Q112 42 104 70Q98 84 80 80','#2F7D8E',7)+pa('M36 44H82V90H36Z','#4FA9BE')+pa('M36 44H48V90H36Z','#8FD0DE')+ln('M38 74L14 44','#4FA9BE',10)+pa('M4 40L20 30L26 42L10 52Z','#2F7D8E')+el(59,44,23,6,'#2F7D8E'),
+ 호미:()=>sh(34)+ln('M84 88L62 52','#B9762F',11)+ln('M62 52Q50 34 36 40','#8E989E',6)+pa('M42 34L12 58Q22 72 40 66L50 46Z','#C9D0D4')+pa('M42 34L12 58L22 60L46 40Z','#EDF1F3'),
+ '벌레잡이 집게':()=>sh(34)+ln('M92 18Q60 28 34 78','#D9643A',8)+ln('M92 18Q82 54 42 84','#F08A4A',8)+el(92,18,7,7,'#B5441E')+[0,6,12].map((a,q)=>el(24+a,86,4.6,4.4,q==6?'#7A3A14':'#A9C64A')).join(''),
+ '가림막 걷기':()=>sh(42)+ln('M20 24V92M100 24V92','#7E3A10',7)+pa('M20 26H62Q70 40 60 54H20Z','#5E6B52')+ln('M30 26V54M42 26V54M52 26V54','#46523C',3)+el(84,44,11,11,'#FFD23F')+[0,45,90,135,180,225,270,315].map(a=>`<g transform="rotate(${a} 84 44)">${ln('M84 28v-6','#F2A02B',4)}</g>`).join(''),
+ 퇴비:()=>sh(40)+pa('M28 24H92L98 90Q60 97 22 90Z','#8A5A2C')+pa('M28 24H84L88 90Q56 95 22 90Z','#A9743A')+pa('M34 12H86L92 26H28Z','#C99B5E')+'<text x="57" y="62" text-anchor="middle" font-size="22" font-weight="700" fill="#FFF8E8">퇴비</text>'+ln('M46 80q8 -10 18 0','#7DB04C',5),
+ 씨앗:()=>sh(34)+pa('M34 12H88V90H34Z','#F2A02B')+pa('M34 12H88V28H34Z','#D9643A')+el(61,58,20,18,'#FFF8E8')+[[-7,-4],[6,-6],[0,5],[10,5],[-9,7]].map(([a,b])=>el(61+a,58+b,3.4,2.4,'#7A4A1C')).join(''),
+ 모종:()=>sh(34)+pa('M38 58H84L78 92H44Z','#7E4A24')+pa('M36 54H86V64H36Z','#96602F')+ln('M61 56Q46 34 32 32M61 56V22M61 56Q76 34 92 30','#6FAE48',11)+ln('M61 54V26','#D9ECB0',3),
+ 줄기:()=>sh(42)+ln('M12 84Q44 78 62 54T104 18','#7A8F4A',6)+[[30,76],[46,62],[60,66],[70,40],[86,44],[96,18]].map(([x,y],i)=>pa(`M${x} ${y+8}q-15 -6 -9 -16q9 -6 9 2q0 -8 9 -2q6 10 -9 16Z`,i%2?'#5E9A48':'#7BB45C')).join('')};
+const ftool=k=>svg('0 0 120 100',FTOOL[k]());
+/* 대결 상대: 구마씨처럼 굵은 선으로 그린 채소 요리사 (200x240, 발 y=232) */
+function rival(k,mood='smile'){const I=INK,st=`stroke="${I}" stroke-width="5" stroke-linejoin="round"`,P=(d,f)=>pa(d,f,st);let b='',fy=118,hat=[100,58];
+ if(k=='potato')b=P('M34 134Q28 74 76 62Q124 46 158 84Q184 124 164 172Q144 214 98 212Q42 208 34 134Z','#D9A860')+[[56,160],[146,150],[130,190],[62,96]].map(([x,y])=>el(x,y,5,3.6,'#A9773A')).join('');
+ if(k=='carrot'){fy=104;b=P('M44 82Q50 54 100 54Q150 54 156 82Q160 140 112 212Q100 224 88 212Q40 140 44 82Z','#F08A2C')+ln('M54 146h20M130 134h18M80 184h16M112 172h16','#C9621A',4)}
+ if(k=='onion'){fy=134;b=P('M100 56Q108 78 142 90Q180 112 172 156Q160 212 100 212Q40 212 28 156Q20 112 58 90Q92 78 100 56Z','#C98BB5')+ln('M62 100Q42 150 66 202M138 100Q158 150 134 202','#A9649A',4)}
+ if(k=='tomato'){fy=126;b=P('M24 136Q24 72 100 72Q176 72 176 136Q174 212 100 212Q26 212 24 136Z','#E2432C')+P('M100 76L72 66L82 84L58 92L88 94L100 108L112 94L142 92L118 84L128 66Z','#4F9A3C')+el(54,112,10,15,'#F28A74','opacity=".7"')}
+ if(k=='broccoli'){fy=146;hat=[100,52];b=P('M68 112H132L126 206Q100 220 74 206Z','#A9CF6B')+P('M30 116Q12 86 40 74Q38 46 68 50Q84 30 108 46Q138 36 144 62Q176 64 168 96Q176 124 144 122Q124 136 100 122Q74 136 58 122Q38 130 30 116Z','#3F8A3A')+[[56,82],[86,66],[118,72],[144,92],[72,104],[104,100]].map(([x,y])=>el(x,y,6,5,'#6FB05A')).join('')}
+ if(k=='corn'){fy=112;b=P('M100 50Q146 54 146 126Q144 212 100 212Q56 212 54 126Q54 54 100 50Z','#F9CB3A')+[...Array(24)].map((_,i)=>el(70+(i%4)*20,150+(i/4|0)*11,7,4.2,i%2?'#F2B51E':'#FFE07A')).join('')+P('M100 214Q34 206 34 118Q62 140 78 178Q92 200 100 214Z','#6FAE48')+P('M100 214Q166 206 166 118Q138 140 122 178Q108 200 100 214Z','#5E9A3C')}
+ const ax={carrot:18,broccoli:38,corn:22}[k]||0,cx=100,eye=k=='broccoli'?17:24,arm=mood=='win'?[ln('M34 150Q8 130 14 98',I,17)+ln('M34 150Q8 130 14 98','#FFFFFF',8)+el(14,94,11,11,'#FFFFFF',st),ln('M166 150Q192 130 186 98',I,17)+ln('M166 150Q192 130 186 98','#FFFFFF',8)+el(186,94,11,11,'#FFFFFF',st)]:[ln('M38 158Q14 170 20 190',I,17)+ln('M38 158Q14 170 20 190','#FFFFFF',8)+el(21,193,11,11,'#FFFFFF',st),ln('M162 158Q186 170 180 190',I,17)+ln('M162 158Q186 170 180 190','#FFFFFF',8)+el(179,193,11,11,'#FFFFFF',st)];
+ let g=el(100,233,58,6,'#7A3410','opacity=".3"')+ln('M78 206V226M122 206V226',I,13)+el(72,228,15,7,'#7E3A10',st)+el(128,228,15,7,'#7E3A10',st)+`<g transform="translate(${ax})">${arm[0]}</g><g transform="translate(${-ax})">${arm[1]}</g>`+b;
+ g+=[-1,1].map(s=>mood=='win'?ln(`M${cx+s*eye-9} ${fy+4}q9 -13 18 0`,I,5):el(cx+s*eye,fy,9,11,'#FFFFFF',`stroke="${I}" stroke-width="4"`)+el(cx+s*eye+1,fy+2,4.6,6,I)+el(cx+s*eye-.5,fy-.5,1.8,2.2,'#FFFFFF')).join('')+[-1,1].map(s=>el(cx+s*(eye+13),fy+15,7,4.5,'#F2837A','opacity=".65"')).join('');
+ g+=mood=='win'?pa(`M${cx-13} ${fy+13}Q${cx} ${fy+17} ${cx+13} ${fy+13}Q${cx+10} ${fy+31} ${cx} ${fy+31}Q${cx-10} ${fy+31} ${cx-13} ${fy+13}Z`,'#7E1F1A',`stroke="${I}" stroke-width="4" stroke-linejoin="round"`):mood=='sad'?ln(`M${cx-9} ${fy+23}q9 -9 18 0`,I,4.5):ln(`M${cx-10} ${fy+16}q10 11 20 0`,I,4.5);
+ g+=`<g transform="translate(${hat[0]} ${hat[1]})">`+P('M-30 6Q-54 -6 -40 -26Q-32 -42 -14 -36Q0 -52 16 -36Q36 -42 42 -24Q52 -4 30 6Z','#FFFDF8')+P('M-31 2Q0 -6 31 2V20Q0 12 -31 20Z','#FFFDF8')+'</g>'+P('M84 182L100 190L116 182V202L100 194L84 202Z','#D93A26');
+ return g}
+/* 대결 무대. r: 'win' 우리 승, 'lose', 'draw' */
+function stageArt(k,r){let g=pa('M-900 0H1800V440H-900Z','#FFC72C')+[-4,-3,-2,-1,0,1,2,3,4].map(a=>pa(`M450 330L${450+a*230-60} -40H${450+a*230+60}Z`,'#FFD75E')).join('');
+ g+=ln('M-900 4Q-450 56 0 4Q450 56 900 4Q1350 56 1800 4','#7E3A10',3)+[...Array(34)].map((_,i)=>{const x=-880+i*80,u=((x+900)%900)/900,y=4+104*u*(1-u);return pa(`M${x-15} ${y}h30l-15 26Z`,['#D93A26','#FFFFFF','#3E8E41'][i%3])}).join('');
+ g+=pa('M-900 352H1800V440H-900Z','#C4622A')+pa('M-900 352H1800V362H-900Z','#E98A38');
+ g+=el(262,362,150,12,'#8A3F18','opacity=".5"')+el(650,362,150,12,'#8A3F18','opacity=".5"');
+ g+=guma(150,86,276)+`<g transform="translate(526 74) scale(1.2)">${rival(k,r=='lose'?'win':r=='win'?'smile':'win')}</g>`;
+ g+=r=='draw'?'':(x=>pa(`M${x-24} 34L${x-28} 4L${x-12} 18L${x} -4L${x+12} 18L${x+28} 4L${x+24} 34Z`,'#F6A21C','stroke="#7E3A10" stroke-width="4" stroke-linejoin="round"')+el(x,24,4,4,'#D93A26'))(r=='win'?258:646).replace(/^/,'<g transform="translate(0 46)">')+'</g>';
+ return svg('0 0 900 440',g,'','구마씨와 '+RIVAL[k].n+'의 요리 대결 무대').replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')}
