@@ -70,47 +70,55 @@ function homeArt(){
  [['white','작은 공기',330,558,.72],['fish','굽기',192,566,.78],['namul','볶기',36,570,.74],['chicory','무치기',925,574,.66],['goguma','찌기',1062,574,.66]].forEach(([id,m,x,y,k])=>{const d=DISH.find(q=>q.id==id);g+=`<g transform="translate(${x} ${y}) scale(${k})">${dish(d.m[m].look||d.look)}</g>`});
  return svg('0 0 1200 800',g,'','햇살이 드는 주방, 조리대 뒤에 선 요리사 구마씨와 갓 만든 음식들')}
 
-/* 일하는 구마씨: 그림 속 팔(R 오른쪽, L 숟가락 든 왼쪽)을 지우고 reach()로 팔을 새로 이어 그림 */
-const chef=(x,y,h,arms='',flip)=>{const id='cm'+arms,k=h/820,L=arms.includes('L'),R=arms.includes('R');return`<g transform="translate(${flip?x+644*k:x} ${y}) scale(${flip?-k:k} ${k})">${arms?`<defs><mask id="${id}"><rect width="644" height="820" fill="#fff"/><path d="${R?'M604 470H644V690H596Z':''}${L?'M0 250H98V420H87V600H0ZM40 130H158V245H40Z':''}" fill="#000"/></mask></defs>`:''}<image href="${CHEF}" width="644" height="820" ${arms?`mask="url(#${id})"`:''}/>`
- +(R?pa('M516 520L604 492Q606 570 596 642L516 646Z','#FEF9F4')+pa('M562 640L596 634Q594 652 591 668L560 672Z','#404578')+pa('M522 598H562V646H522Z','#FEF9F4')+ln('M604 484Q608 570 590 672',INK,8)+ln('M520 655Q560 652 594 640',INK,6):'')+'</g>'};
-/* 어깨(sx,sy)에서 굽이(cx,cy)를 지나 손(hx,hy)까지. held: 쥔 도구. mv: [초, 시각들, [dx,dy]들] */
-function reach(sx,sy,cx,cy,hx,hy,held='',mv,w=36,skin=SKIN){
- const an=mv&&!matchMedia('(prefers-reduced-motion:reduce)').matches,D=(x=0,y=0)=>`M${sx} ${sy}Q${cx+x*.5} ${cy+y*.5} ${hx+x} ${hy+y}`,
-  t=an?`dur="${mv[0]}s" keyTimes="${mv[1].join(';')}" ${mv[3]?`repeatCount="indefinite" begin="-${(performance.now()/1000%mv[0]).toFixed(2)}s"`:''} calcMode="spline" keySplines="${mv[1].slice(1).map(()=>'.42 0 .58 1').join(';')}"`:'',
-  p=(c,q)=>`<path d="${D()}" fill="none" stroke="${c}" stroke-width="${q}" stroke-linecap="round">${an?`<animate attributeName="d" values="${mv[2].map(o=>D(...o)).join(';')}" ${t}/>`:''}</path>`;
- const a=Math.atan2(hy-cy,hx-cx)*180/Math.PI,q=w/2;
- return[p(INK,w+6)+p('#FFF9F4',w),`<g>${an?`<animateTransform attributeName="transform" type="translate" values="${mv[2].map(o=>o.join(' ')).join(';')}" ${t}/>`:''}${held}<g transform="translate(${hx} ${hy}) rotate(${a})">`
-  +pa(`M${-q*.7} ${-q-3}Q${q*.1} ${-q-5} ${q*.3} ${-q-1}Q${q*.7} 0 ${q*.3} ${q+1}Q${q*.1} ${q+5} ${-q*.7} ${q+3}Q${-q*.3} 0 ${-q*.7} ${-q-3}Z`,'#FFF9F4',`stroke="${INK}" stroke-width="3" stroke-linejoin="round"`)
-  +pa(`M${q*.4} ${-q*.95}Q${q*1.3} ${-q*1.5} ${q*2.1} ${-q*.75}Q${q*2.6} 0 ${q*2.1} ${q*.8}Q${q*1.3} ${q*1.4} ${q*.4} ${q*.95}Q${q*.8} 0 ${q*.4} ${-q*.95}Z`,skin,`stroke="${INK}" stroke-width="3" stroke-linejoin="round"`)
-  +ln(`M${q*1.15} ${q*.1}Q${q*1.9} ${-q*.35} ${q*2} ${q*.35}`,INK,2.4)+'</g></g>']}
-const RUB=[.88,[0,.25,.5,.75,1],[[-7,2],[7,-2],[-7,2],[7,-2],[0,0]]],CHOP=[.75,[0,.35,.6,.7,1],[[0,0],[-44,-30],[-44,20],[-44,20],[0,0]]],STIR=[.9,[0,.25,.5,.75,1],[[0,0],[24,3],[0,7],[24,3],[0,0]]];
+/* 일하는 자세 그림(img/w_*): 몸(0)과, 몸에서 이어진 팔(1 멀리, 2 세움, 3 중간 / 무치기는 1 하나). 팔은 몸 뒤에 깔고, 도구를 그린 다음 도구 위로 한 번 더 그림 */
+const chef=(x,y,h,flip)=>{const k=h/820;return`<g transform="translate(${flip?x+644*k:x} ${y}) scale(${flip?-k:k} ${k})"><image href="${CHEF}" width="644" height="820"/></g>`};
+/* [몸 높이, 팔이 붙은 자리의 위 x,y 아래 x,y] (그림 크기 기준) */
+const WK={guma_s:[705,404,362,414,455],potato_s:[498,279,263,284,323],carrot_s:[495,264,272,266,328],onion_s:[499,285,287,287,346],tomato_s:[460,282,241,288,299],broccoli_s:[475,292,292,300,338],corn_s:[485,278,279,274,338],carrot_m:[475,238,289,240,365],onion_m:[472,255,269,256,338],tomato_m:[458,248,265,253,324],broccoli_m:[486,279,307,283,367],corn_m:[435,240,257,243,315],guma_m:[698,372,420,379,518]};
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wim=(n,o='')=>`<use href="#i-w_${n}" width="${IM['w_'+n][0]}" height="${IM['w_'+n][1]}" ${o}/>`;
+/* 그림을 번갈아 보이기. vis: 그림마다 때에 따라 보이는지(1/0) */
+const flipBook=(gs,vis,t)=>gs.map((g,i)=>`<g opacity="${vis[i][0]}">${t?`<animate attributeName="opacity" calcMode="discrete" values="${vis[i].join(';')}" keyTimes="${t[1]}" dur="${t[0]}s" ${t[2]||''}/>`:''}${g}</g>`).join('');
+const spin=(v,cx,cy,t)=>t?`<animateTransform attributeName="transform" type="rotate" values="${v.map(a=>`${a} ${cx} ${cy}`).join(';')}" dur="${t[0]}s" calcMode="spline" keySplines="${v.slice(1).map(()=>'.42 0 .58 1').join(';')}" ${t[2]||''}/>`:'';
+const STEP='0;.18;.4;.62;.82',SEE=[[1,0,0,0,1],[0,1,0,1,0],[0,0,1,0,0]];
+/* 도구 속에 잠긴 부분을 가리는 틀. b: 도구 안쪽 [x,y,rx,ry], d: 잠기는 깊이 */
+const dip=(id,[x,y,rx,ry],d)=>`<clipPath id="${id}"><path d="M-900 -300H1800V${y-ry*.2}H${x+rx}Q${x} ${y+ry*d*2} ${x-rx} ${y-ry*.2}H-900Z"/></clipPath>`;
+/* who: 캐릭터, k: 's' 젓기 'm' 무치기, (x,y): 그림 왼쪽 위, h: 몸 높이, flip: 왼쪽을 봄, b: 도구 안쪽, t: [초, 시각, 반복] 또는 없음 → [도구 뒤, 도구 앞] */
+let wkN=0;
+function worker(who,k,x,y,h,flip,b,t){const w=WK[who+'_'+k],s=h/w[0],id='wk'+(++wkN),X0=flip?x+IM[`w_${who}_${k}0`][0]*s:x,at=`transform="translate(${X0} ${y}) scale(${flip?-s:s} ${s})"`,px=x+w[1]*s*.45,
+  lean=g=>`<g>${spin([0,flip?-3:3,0],px,y+h,t)}<g ${at}>${g}</g></g>`,
+  jx=(w[1]+w[3])/2,jy=(w[2]+w[4])/2,
+  arm=n=>k=='m'?`<g transform="rotate(${who=='guma'?2:13} ${jx} ${jy})"><g>${spin([0,-11,3,-9,0],jx,jy,t)}${wim(who+'_m1')}</g></g>`:flipBook([2,3,1].map(i=>wim(`${who}_${n}${i}`)),SEE,t),
+  cut=`<clipPath id="${id}c"><path d="M${w[1]+3} -200V${w[2]}L${w[3]+3} ${w[4]}V1200H1200V-200Z"/></clipPath>`;
+ return[lean(arm('s')+wim(who+'_'+k+'0')),`<defs>${k=='s'?dip(id+'d',b,.48):''}${cut}</defs><g ${k=='s'?`clip-path="url(#${id}d)"`:''}>${lean(`<g clip-path="url(#${id}c)">${arm(who=='guma'?'h':'s')}</g>`)}</g>`]}
+/* 정면에서 씻기·썰기: 그림 두 장을 번갈아 보이고, 조리대 앞으로 나온 팔은 재료 위에 다시 그림. FA: 팔 테두리 */
+const FA={rinse:[342,82,350/857,[['0,480 0,600 20,625 45,655 105,670 140,667 175,655 196,630 194,595 175,578 150,560 150,480','576,480 576,610 555,640 540,655 500,670 440,662 405,660 382,630 382,600 400,583 430,580 440,570 490,560 490,480'],['0,480 0,600 20,625 45,652 90,662 125,652 150,632 172,622 188,590 185,555 165,543 140,540 110,550 110,480','576,480 576,610 555,635 530,652 500,677 460,686 400,674 380,645 382,605 410,592 430,590 440,575 490,560 490,480']]],
+ cut:[330,80,.47,[['0,420 36,440 48,470 62,495 77,520 88,525 93,545 100,565 100,588 92,606 70,617 48,610 32,592 15,580 5,555 0,540','502,440 502,500 480,542 458,557 445,568 428,576 420,576 395,583 370,579 355,569 330,569 320,568 318,583 230,589 180,586 150,577 128,563 123,550 180,546 325,541 352,536 359,515 378,502 383,487 400,480 418,468 440,440 460,418'],['0,420 36,440 48,470 62,495 77,520 88,525 93,545 100,565 100,588 92,606 70,617 48,610 32,592 15,580 5,555 0,540','502,440 502,530 486,560 484,582 470,599 455,599 440,607 415,615 395,613 378,607 348,606 347,621 270,626 210,626 180,619 160,607 152,593 270,582 350,577 376,574 377,560 389,540 398,522 415,510 420,490 432,470 445,440 460,418']]]};
+function front(k,t){const[x,y,s,P]=FA[k],[w,h]=IM[`w_${k}1`],W=k=='rinse'?580:502,H=k=='rinse'?860:716,im=i=>`<use href="#i-w_${k}${i+1}" width="${W}" height="${H}"/>`,g=q=>`<g transform="translate(${x} ${y}) scale(${s})">${flipBook([0,1].map(q),[[1,0,1,0,1],[0,1,0,1,0]],t)}</g>`;
+ return[g(im),`<defs>${P.map((p,i)=>`<clipPath id="fa${k}${i}">${p.map(q=>`<polygon points="${q}"/>`).join('')}</clipPath>`).join('')}</defs>`+g(i=>`<g clip-path="url(#fa${k}${i})">${im(i)}</g>`)]}
 /* 대결 때는 상대 자리를 위해 우리 조리대 받침을 좁힘 */
 const narrow=g=>S.duel?`<g transform="translate(76) scale(.83 1)">${g}</g>`:g;
-/* 대결 상대가 옆에서 요리하는 모습. 상대: [손 색, 그림에서 지울 팔, 어깨 x], 요리: [도구, 국물 색, 조각들] */
-const RHAND={potato:['#C48435','0 0H71V420H0Z',88],carrot:['#E16305','0 0H76V420H0Z',92],onion:['#F2CEAD','0 0H57V420H0Z',74],tomato:['#E24E25','0 0H67V420H0Z',84],broccoli:['#6E9451','0 0H50V222H84V420H0Z',100],corn:['#F0CC9F','0 0H92V262H99V420H0Z',114]};
+/* 대결 상대가 옆에서 요리하는 모습. 요리: [도구, 국물 색, 조각들] */
 const RCOOK={potato:[['pot','#F3E2B0',['p_potato',5,30]],['pan','',['p_potato',6,30]],['pan','',['p_potato',4,38]]],carrot:[['bowl','',['p_carrot',7,34]],['pot','#FBF3E0',['p_carrot',4,30]],['bowl','#F2C98A',['p_carrot',3,30]]],onion:[['pot','#D9A35A',['p_onion',5,30]],['bowl','#7A4A22',['p_onion',5,32]],['fryer','',['p_onion',5,30]]],tomato:[['pan','',['p_noodle',3,44],['p_tomato',4,28]],['bowl','',['p_lettuce',4,34],['p_tomato',4,28]],['pot','#E8743A',['p_tomato',4,28],['p_scal',2,20]]],broccoli:[['pot','#A9C77A',['p_button',3,28],['p_scal',2,20]],['bowl','',['p_spinach',6,34]],['pan','',['p_chickC',4,38]]],corn:[['bowl','',['p_lettuce',4,34],['grain',26,1.3,'#F6C928']],['pot','#FBF3E0',['grain',40,1.3,'#F6C928']],['pan','#F9E08A',['grain',40,1.4,'#F6B91C']]]};
 const RVS={pan:[790,372,176,.364,.52,.29,.2],pot:[764,372,150,.5,.36,.375,.17],fryer:[764,372,164,.488,.4,.35,.18],bowl:[764,380,158,.493,.35,.375,.17]};
-function rivalCook(k,ci,walk){const[skin,hide,ax]=RHAND[k],m=ci>>1,[t,liq,...ps]=RCOOK[k][m],[x,y,w,a,b,c,d]=RVS[t],[iw,ih]=IM['t_'+t],h=w*ih/iw,bx=x-w/2+a*w,by=y-h+b*h,rx=c*w,ry=d*h,bowl=t=='bowl',[pw]=IM[`rv_${k}_smile`],s=.7,X=812-ax*s,Y=42,
-  mv=[1.3,[0,.25,.5,.75,1],[[0,0],[-14,2],[0,5],[14,2],[0,0]],1],calm=matchMedia('(prefers-reduced-motion:reduce)').matches,hx=bowl?bx+16:bx+20,hy=bowl?by-8:by-44,
-  arm=reach(812,Y+282*s,800,Y+262*s,hx,hy,bowl?'':ink(pa(`M${hx+4} ${hy-14}l-9 -2L${bx-14} ${by-6}l9 3Z`,'#C98A4B')+el(bx-10,by-1,12,7.5,'#C98A4B'),2.5),mv,26,skin);
- return{back:`<g><defs><mask id="rvm-${k}"><rect width="${pw}" height="420" fill="#fff"/><path d="M${hide}" fill="#000"/></mask></defs>${calm?'':`<animateTransform attributeName="transform" type="rotate" values="0 890 336;-2 890 336;0 890 336" dur="1.3s" begin="-${(performance.now()/1000%1.3).toFixed(2)}s" repeatCount="indefinite"/>`}<g transform="translate(${X} ${Y}) scale(${s})"><g mask="url(#rvm-${k})"><use href="#i-rv_${k}_smile" width="${pw}" height="420"/></g></g>${bowl?'':arm[0]}</g>`,
+function rivalCook(k,ci){const m=ci>>1,[t,liq,...ps]=RCOOK[k][m],[x,y,w,a,b,c,d]=RVS[t],[iw,ih]=IM['t_'+t],h=w*ih/iw,bx=x-w/2+a*w,by=y-h+b*h,rx=c*w,ry=d*h,bowl=t=='bowl',
+  q=bowl?'m':'s',wd=IM[`w_${k}_${q}0`][0]*294/WK[k+'_'+q][0],W=worker(k,q,bx+(bowl?-34:-24),42,294,1,[bx,by,rx,ry],calm()?0:[1.4,STEP,`begin="-${(performance.now()/1000%1.4).toFixed(2)}s" repeatCount="indefinite"`]);
+ return{back:W[0],
   front:(bowl?ink(pa('M692 362H836L850 386H678Z','#EBC588')+pa('M678 386H850V395H678Z','#B9823F'),3):ink(pa('M694 366H834L850 392H678Z','#5B514D')+pa('M678 392H850V403H678Z','#3A3230'),3)+[-36,-12,12,36].map(q=>pa(`M${764+q-8} 382Q${764+q-9} 372 ${764+q} 364Q${764+q+9} 372 ${764+q+8} 382Z`,'#F0641E')).join('')+ln('M716 372H812','#1C1614',6))
-   +spr('t_'+t,x,y,w)+(liq?el(bx,by,rx,ry,liq,'stroke="#3A1512" stroke-width="1.5" stroke-opacity=".35"'):'')+heap(ps,bx,by-2,rx*.72,ry*.6,4)+(bowl?arm.join(''):arm[1])
+   +spr('t_'+t,x,y,w)+(liq?el(bx,by,rx,ry,liq,'stroke="#3A1512" stroke-width="1.5" stroke-opacity=".35"'):'')+heap(ps,bx,by-2,rx*.72,ry*.6,4)+W[1]
    +(bowl?'':[742,784].map(q=>`<g class="st">${ln(`M${q} ${by-40}q-9 -12 0 -22t0 -22`,'#FFFFFF',7,'opacity=".7"')}</g>`).join(''))
    +ink(pa('M676 408H916Q924 408 924 416V430Q924 438 916 438H676Q668 438 668 430V416Q668 408 676 408Z','#FFF3D6'),2.5)+`<text x="796" y="430" text-anchor="middle" font-size="18" font-weight="700" fill="#4A2412">${RIVAL[k].n}: ${RIVAL[k].menu[m]}</text>`}}
 
 /* 과일 씻기와 썰기 (주방 장면 좌표) */
-function rinseArt(sp,on){
+function rinseArt(sp,arms){
  let g=ink(pa('M262 344H638L676 424H224Z','#8E989E')+pa('M276 350H624L656 418H244Z','#C9D0D4'))+pa('M276 352H624L630 362H270Z','#A9B3B8')+el(460,402,52,8,'#BFE3EE')+el(460,402,20,3.5,'#6E787E');
- const tap='M578 340V312Q578 280 519 280Q460 280 460 302';g+=ink(pa('M552 338h52v10h-52Z','#6E787E'))+ln('M588 326H612','#3A1512',16)+ln('M588 326H612','#8E989E',9)+ln(tap,'#3A1512',27)+ln(tap,'#8E989E',20)+ln('M574 334V312Q574 285 519 285Q466 285 464 297','#DDE3E6',6)+ink(pa('M446 298h28v12h-28Z','#6E787E')+el(616,326,9,9,'#D93A26'));
  g+=ln('M460 312V402','#A9DCEC',15)+ln('M456 314V400','#E4F5FA',4);
- g+=`<g class="${on?'rub':''}">${spr(vkey(sp),460,398,92,84)}</g>`+reach(372,316,382,340,406,358,'',on&&RUB).join('')+reach(548,316,538,340,514,358,'',on&&RUB).join('');
+ g+=`<g class="${arms[2]?'rub':''}">${spr(vkey(sp),460,384,96,88)}</g>`+arms[1];
+ const tap='M578 340V312Q578 280 519 280Q460 280 460 302';g+=ink(pa('M552 338h52v10h-52Z','#6E787E'))+ln('M588 326H612','#3A1512',16)+ln('M588 326H612','#8E989E',9)+ln(tap,'#3A1512',27)+ln(tap,'#8E989E',20)+ln('M574 334V312Q574 285 519 285Q466 285 464 297','#DDE3E6',6)+ink(pa('M446 298h28v12h-28Z','#6E787E')+el(616,326,9,9,'#D93A26'));
  return g+pa('M453 312H467V322Q484 326 490 344Q478 332 460 332Q442 332 430 344Q436 326 453 322Z','#CDEDF6','opacity=".72"')+[[424,372],[498,388],[414,396],[488,402]].map(([x,y])=>el(x,y,3.5,5.5,'#CDEDF6')).join('')}
-function cutArt(sp,n,on){const k=VN[sp],w=a=>a.map(([x,y,q])=>spc('p_'+k,x,y,64,q)).join(''),half=x=>spr(k+'H',x,382,92);
+function cutArt(sp,n,arms){const k=VN[sp],w=a=>a.map(([x,y,q])=>spc('p_'+k,x,y,64,q)).join(''),half=x=>spr(k+'H',x,382,92);
  let g=el(450,404,270,8,'#7A3410','opacity=".3"')+narrow(ink(pa('M210 350H690L720 394H180Z','#EBC588')+pa('M180 394H720V408H180Z','#B9823F'))+ln('M240 362H660M226 382H676','#DDB06C',2));
  g+=n==0?el(400,378,50,7,'#9A6A30','opacity=".5"')+spr('v_'+k,400,384,112,96):n==1?half(384)+half(474):n==2?half(384)+w([[462,346,-12],[504,358,10],[456,374,4]]):w([[366,344,-14],[430,340,8],[492,344,-6],[396,374,6],[458,376,-10],[518,374,12]]);
- g+=reach(370,312,350,322,n==3?330:336,346).join('');
- return g+reach(554,312,580,306,598,312,`<g transform="translate(-66 -6)">${ink(pa('M518 372Q506 350 518 326L642 320V350Q580 372 518 372Z','#DDE3E6')+pa('M640 318H722Q732 330 720 344H640Z','#5A2E17'))+pa('M522 368Q580 368 638 348V343Q580 360 519 359Z','#FFFFFF')}</g>`,on&&CHOP).join('')}
+ return g+arms[1]}
 /* 구마씨가 먹는 장면. 얼굴·팔 좌표는 구마씨 원본 그림(644x820) 기준 */
 const SKIN='#904459',INK='#2B1218';
 const eatScene=(food)=>{const tb=pa('M-3000 318H4000V402H-3000Z','#D8742A')+pa('M-3000 318H4000V328H-3000Z','#F0A258');
