@@ -13,7 +13,7 @@ const oneBowl=p=>{const x=opt(p.rice);return!!x&&!x.o.r};
 const nut=(p,s)=>{const o=opt(p[s]).o;return s=='soup'&&oneBowl(p)?{g:o.g/2,n:o.n.map((v,i)=>i==0||i==4?Math.round(v/2):Math.round(v*5)/10)}:o};
 function info(slot){const x=opt(S.plan[slot]);if(!x)return null;const{d,m,o}=x,q=nut(S.plan,slot);
  return{d,m,o,name:o.name||d.name,t:o.t,n:q.n,g:q.g,look:o.look||d.look,way:o.r?'밥 짓기':m,ck:COOK[d.id+m]||COOK[d.id],act:ACT[o.r||m]}}
-const pic=(slot,c)=>{const i=info(slot);return svg('0 0 200 150',dish(i.look),c||'',i.name)};
+const pic=(slot,c,n)=>{const i=info(slot);return svg('0 0 200 150',dish(i.look,n),c||'',i.name)};
 /* 조건 확인 */
 function check(plan){
  const xs=SLOTS.map(([s])=>opt(plan[s])).filter(Boolean),ns=SLOTS.filter(([s])=>plan[s]).map(([s])=>nut(plan,s).n),n=[0,1,2,3,4,5].map(k=>ns.reduce((a,x)=>a+x[k],0));
@@ -35,7 +35,20 @@ const WD=p=>p in{rice:1,soup:1,spoon:1}?30:24.4;
 const SPOON=svg('0 0 200 150',ln('M70 128L78 62','#8A4318',9,'opacity=".35"')+ln('M66 124L74 62','#D9DEE2',8)+el(76,42,15,24,'#C3CACF')+el(74,40,11,19,'#E9EDF0')+ln('M112 126L116 20M128 126L130 20','#C3CACF',6),'','숟가락과 젓가락');
 /* 공통 */
 const STEPS=[['plan','식단 짜기'],['mart','재료 구하기'],['cook','요리하기'],['set','상 차리기']];
+/* 장면 전환과 움직임. 화면은 바로 바뀌고 그 위에 움직임만 얹으므로 누르기를 막지 않음. '동작 줄이기' 설정에서는 모두 끔 */
+const mo=(e,k,ms=380,o)=>e&&e.animate&&!still()?e.animate(k,{duration:ms,easing:'cubic-bezier(.2,.75,.3,1)',...o}):null,
+ ORDER=['home','plan','mode','farm','go','mart','duel','cook','set','judge','end'],
+ rectOf=e=>{const r=e&&e.getBoundingClientRect();return r&&r.width&&r.bottom>0&&r.top<innerHeight?r:null},
+ gone=(e,k,ms,o)=>{const x=mo(e,k,ms,{fill:'forwards',...o});if(x)x.onfinish=x.oncancel=()=>e.remove();else if(e)e.remove()},
+ ghostOf=(e,css)=>{const g=e.cloneNode(true);g.removeAttribute('id');g.setAttribute('aria-hidden','true');g.inert=true;g.querySelectorAll('button,[role]').forEach(b=>{[...b.attributes].forEach(t=>/^(data-|role$)/.test(t.name)&&b.removeAttribute(t.name));b.tabIndex=-1});g.style.cssText=css;return g},
+ /* r0 자리에서 지금 자리로 날아옴 */
+ flyFrom=(e,r0,ms=420)=>{const r=rectOf(e);if(!r||!r0)return mo(e,[{scale:.6,opacity:0},{scale:1.08,opacity:1,offset:.7},{scale:1}],320);
+  const dx=r0.left+r0.width/2-r.left-r.width/2,dy=r0.top+r0.height/2-r.top-r.height/2,z=r0.width/r.width;e.style.zIndex=6;const x=mo(e,[{translate:`${dx}px ${dy}px`,scale:z},{translate:`${dx*.12}px ${dy*.12-26}px`,scale:1.1,offset:.72},{translate:'0px 0px',scale:1}],ms);if(x)x.onfinish=()=>e.style.zIndex='';else e.style.zIndex='';return x};
+let SH=null,FLY=null;
 function draw(top){
+ const was=SH,fly=FLY,bar=top?[]:[...app.querySelectorAll('.bars .v')].map(e=>e.style.width),osc=$('#scene')||app.querySelector('.scene'),r0=app.getBoundingClientRect();FLY=null;let gh=null,sg=null;
+ if(!still()&&app.firstChild&&was){if(top)gh=ghostOf(app,`position:fixed;left:0;right:0;top:${r0.top}px;min-height:0;z-index:4;pointer-events:none;background:var(--p)`);
+  else if(osc&&(was.st=='farm'&&was.ei!=(S.gd||{}).ei||C&&was.ph!='done'&&C.ph=='done'||was.ph=='rinse'&&C&&C.ph=='cut'))sg=ghostOf(osc,'position:absolute;inset:0;z-index:2;pointer-events:none;height:100%')}
  cancelAnimationFrame(raf);const i=STEPS.findIndex(s=>s[0]==({go:'mart',farm:'mart',mode:'mart',duel:'cook'}[S.stage]||S.stage));
  $('#top').hidden=S.stage=='home';
  $('#steps').innerHTML=STEPS.map((s,j)=>`<li class="${j==i?'on':j<i||S.stage=='end'||S.stage=='judge'?'ok':''}" ${j==i?'aria-current="step"':''}>${s[1]}</li>`).join('');
@@ -43,7 +56,26 @@ function draw(top){
  app.innerHTML=V[S.stage]();document.querySelectorAll('.snd').forEach(e=>e.innerHTML=sndBtns());
  cookSound(S.stage=='cook'&&C&&C.ph=='heat'&&(C.fire||C.on)?{pan:'sizzle',fryer:'sizzle'}[TL()]||'boil':null);
  if(top){scrollTo(0,0);app.focus({preventScroll:true})}else if(act){const e=app.querySelector(`[data-f="${act}"]`);e&&e.focus({preventScroll:true})}
- if(S.stage=='cook'&&C&&C.ph=='heat'&&(C.fire||C.on))tick();if(S.stage=='end')eat()}
+ if(S.stage=='cook'&&C&&C.ph=='heat'&&(C.fire||C.on))tick();if(S.stage=='end')eat();
+ document.documentElement.style.setProperty('--ph',-(performance.now()%2200)+'ms');
+ SH={st:S.stage,ph:C&&C.ph,n:C?C.in.length:0,ei:S.gd&&S.gd.ei,bi:S.gd&&S.gd.bi};if(still())return;
+ const sc=app.querySelector('.scene');
+ if(gh){/* 화면 전체가 바뀔 때: 앞 단계로 가면 오른쪽에서, 되돌아가면 왼쪽에서 들어옴 */
+  const d=ORDER.indexOf(S.stage)<ORDER.indexOf(was.st)?-1:1;document.body.append(gh);gone(gh,[{opacity:1,translate:'0px 0px'},{opacity:0,translate:`${-28*d}px 0px`}],170,{easing:'ease-out'});
+  [...app.children].forEach(e=>mo(e,e.matches('.foot')?[{opacity:0},{opacity:1}]:[{opacity:0,translate:`${44*d}px 0px`},{opacity:1,translate:'0px 0px'}],400,{delay:110,fill:'backwards'}))}
+ if(sg&&sc){sc.append(sg);gone(sg,[{opacity:1},{opacity:0}],C&&C.ph=='done'?260:520,{easing:'ease-in-out'})}
+ app.querySelectorAll('.bars .v').forEach((e,i)=>{const w=bar[i]||(S.stage=='end'&&top?'0%':'');if(w&&w!=e.style.width)mo(e,[{width:w},{width:e.style.width}],500)});
+ if(S.stage=='farm'&&!top&&was&&was.st=='farm'&&was.ei!=S.gd.ei&&sc){const s=document.createElement('i');s.className='night';sc.append(s);gone(s,[{opacity:0},{opacity:.62,offset:.3},{opacity:.62,offset:.5},{opacity:0}],1000,{easing:'linear'})}
+ if(S.stage=='cook'&&C&&was&&!top){
+  if(was.ph=='tool'&&C.ph=='put'||was.ph=='wash'&&C.ph=='soak')mo($('#ves'),was.ph=='tool'?[{transform:'translate(0px,-150px)',opacity:0},{transform:'translate(0px,6px)',opacity:1,offset:.7},{transform:'translate(0px,0px)'}]:[{opacity:1},{opacity:1}],460);
+  else if(C.in.length>was.n&&was.n!=null&&C.ph!='wash')mo($('#inn'),[{transform:'translate(0px,-16px)'},{transform:'translate(0px,4px)',offset:.55},{transform:'translate(0px,0px)'}],320);
+  if(C.ph=='done'&&was.ph!='done'){mo($('#plate'),[{transform:'translate(0px,-90px) scale(.72)',opacity:0},{transform:'translate(0px,8px) scale(1.04)',opacity:1,offset:.68},{transform:'none'}],620)}}
+ if(S.stage=='judge'&&top){app.querySelectorAll('.jb .v').forEach((e,i)=>mo(e,[{width:'0%'},{width:e.style.width}],800,{delay:250+(i>>1)*160,fill:'backwards'}));
+  app.querySelectorAll('.tot b').forEach(b=>{const v=+b.textContent,t0=performance.now();b.style.minWidth='1.3em';const f=t=>{if(!b.isConnected)return;const q=Math.min(1,Math.max(0,(t-t0-250)/1100));b.textContent=Math.round(v*(1-(1-q)**3));if(q<1)requestAnimationFrame(f)};f(t0)})}
+ if(fly&&fly.to)flyFrom(app.querySelector(fly.to),fly.r,fly.ms);
+ if(fly&&fly.bag){const c=app.querySelector('.memo .on'),a=fly.r,b=c&&c.getBoundingClientRect();if(a&&b){const g=fly.bag;g.className='ghost';g.style.cssText=`left:${a.left+a.width/2}px;top:${a.top+a.height/2}px;width:${a.width}px;margin:${-a.height/2}px 0 0 ${-a.width/2}px`;document.body.append(g);
+  const dx=b.left+b.width/2-a.left-a.width/2,dy=Math.max(30,b.top+b.height/2)-a.top-a.height/2;gone(g,[{transform:'none',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-70}px) scale(.55)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:.5}],640,{easing:'ease-in-out'});mo(c,[{scale:1},{scale:1.22},{scale:1}],320,{delay:560})}}
+ if(fly&&fly.no)mo(app.querySelector(fly.no),[{translate:'0px'},{translate:'-9px'},{translate:'8px'},{translate:'-5px'},{translate:'0px'}],360)}
 const V={};
 const say=(t,p,m)=>`<div class="in lead"><img class="${m?'m':''}" src="${m?MART:CHEF}" alt="${m?'장 보는 구마씨':'요리사 구마씨'}"><div><h2>${t}</h2><p>${p}</p></div></div>`;
 V.home=()=>`<section class="hero"><div class="snd hs"></div><div class="in"><h1>요리왕 구마</h1><p><span>안녕하세요, 요리사 구마씨예요!</span> <span>오늘 우리 모둠의 점심을 함께 책임져요.</span> <span>식단을 짜고, 재료를 구하고, 요리해서 밥상까지 차려 봐요.</span></p>${S.back?'<button class="go" data-a="resume">이어서 하기</button> <button class="go alt" data-a="again">처음부터 다시</button>':'<button class="go" data-a="start">앞치마 두르기</button>'}</div>
@@ -172,7 +204,7 @@ function kitchen(){const t=C.ph=='tool'?null:TL(),me=cookGuma(t,!!STIRS[t]),bowl
  if(rc);else if(bowl)g+=narrow(ink(pa('M210 356H690L720 398H180Z','#EBC588')+pa('M180 398H720V412H180Z','#B9823F')));
  else g+=narrow(ink(pa('M250 366H650L690 420H210Z','#5B514D')+pa('M210 420H690V440H210Z','#3A3230'))+el(450,392,128,17,'#2C2624')+[-1,1].map(s=>el(450+s*190,404,14,6,'#D93A26')).join(''));
  if(t){if(!bowl&&!rc)g+=flames()+ln('M318 374H582M345 374V392M555 374V392','#1C1614',9);
-  g+=el(450,rc?391:bowl?380:372,rc?140:bowl?120:100,rc?9:7,'#1C1614','opacity=".3"')+vessel();
+  g+=el(450,rc?391:bowl?380:372,rc?140:bowl?120:100,rc?9:7,'#1C1614','opacity=".3"')+`<g id="ves">${vessel()}</g>`;
   if((C.fire||C.on)&&C.d>25&&t!='bowl')g+=`<g>${(rc?[500]:[410,460,510]).map(x=>`<g class="st">${ln(`M${x} ${rc?180:box()[1]-60}q-14 -18 0 -34t0 -34`,'#FFFFFF',11,'opacity=".75"')}</g>`).join('')}</g>`;
   g+=me[1]}
  return out(g)}
@@ -190,7 +222,7 @@ V.cook=()=>{if(!C)newCook();const[s,l]=SLOTS[S.ci],i=info(s);let b='',steps='';
  else if(C.ph=='heat'){const cold=!i.act[2];b=`${cold?'':`<div class="gauge"><div class="t"><div class="n" id="ndl" style="left:${C.d}%"></div></div><div class="gl"><span>덜 익음</span><span>알맞게 익음</span><span>탐</span></div></div>`}<div class="fire">${cold?'':['약불','중불','센불'].map((f,j)=>`<button class="lv" data-a="fire" data-v="${j+1}" data-f="v${j}" aria-pressed="${C.fire==j+1}">${f}</button>`).join('')}<button class="go act" data-a="act" data-f="act" ${(!cold&&!C.fire&&i.act[1]>1)||(i.act[1]==1&&C.lid)?'disabled':''}>${i.act[0]}${i.act[1]>1?` ${Math.min(C.st,i.act[1])}/${i.act[1]}`:''}</button>${cold?'':`<button class="go" data-a="off" data-f="off" ${C.fire?'':'disabled'}>불 끄기</button>`}</div>`}
  else b=`<div class="fire"><button class="go act" data-a="nextDish" data-f="nd">${S.ci<5?`다음 요리: ${info(SLOTS[S.ci+1][0]).name}`:'상 차리러 가기'}</button></div>`;
  return`<div class="in lead"><div><h2>${i.name}</h2><p>${l}, 여섯 가지 중 ${S.ci+1}번째 요리. ${C.ph=='tool'?'':TIPS[C.ph=='cut'?'cut':TL()]}</p></div></div><div class="scene" id="scene">${C.ph=='done'?plated(s):kitchen()}</div><div class="counter"><div class="in">${steps}<div class="talk"><img src="${CHEF}" alt=""><p class="say ${C.err?'bad':C.ph=='done'?'good':''}" role="status">${C.msg}</p></div>${b}</div></div>`};
-const plated=s=>{const i=info(s);return svg('0 0 900 440',pa('M-900 0H1800V440H-900Z','#FFC72C')+el(450,250,380,230,'#FFDC75')+guma(20,84,258)+pa('M-900 318H1800V440H-900Z','#E98A38')+pa('M-900 318H1800V330H-900Z','#F6AA5C')+`<g transform="translate(250 82) scale(2)">${dish(i.look)}</g>`,'',i.name).replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')};
+const plated=s=>{const i=info(s);return svg('0 0 900 440',pa('M-900 0H1800V440H-900Z','#FFC72C')+el(450,250,380,230,'#FFDC75')+guma(20,84,258)+pa('M-900 318H1800V440H-900Z','#E98A38')+pa('M-900 318H1800V330H-900Z','#F6AA5C')+`<g transform="translate(250 82) scale(2)"><g id="plate">${dish(i.look)}</g></g>`,'',i.name).replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')};
 const toolArt=t=>svg('0 0 120 100',sh(40)+spr('t_'+(t=='cooker'?'cookerL':t),60,96,t=='pan'?118:108,86));
 let last=0;
 function tick(){last=performance.now();const i=info(SLOTS[S.ci][0]),step=t=>{if(!C||C.ph!='heat'||!(C.fire||C.on)||S.stage!='cook')return;const dt=Math.min(.1,(t-last)/1000);last=t;const o=C.d;C.d+=dt*(C.on?18:[0,6,10,18][C.fire]);
@@ -210,29 +242,29 @@ function add(n){if(C.ph!='put'||C.in.includes(n))return;C.err=0;const g=C.g[C.gi
 function done(){const i=info(SLOTS[S.ci][0]);sfx(C.on?'cooker':'done');C.ph='done';C.fire=0;C.on=0;C.err=0;C.msg=`<b>${i.name} 완성!</b> ${i.ck[3]}${i.t?` 이 음식에서 느낄 맛은 <b>${i.t}</b>이에요.`:' 밥은 담백해서 여러 반찬의 맛을 받쳐 줘요.'}`;draw()}
 /* 4. 상 차리기 */
 const BITS=['spoon','dessert','main','rice','side','soup','veg'];
-const bitPic=b=>b=='spoon'?SPOON:pic(b),bitName=b=>b=='spoon'?'수저':info(b).name;
+const bitPic=b=>b=='spoon'?SPOON:pic(b,'',EA&&EA.n&&EA.n[b]),bitName=b=>b=='spoon'?'수저':info(b).name;
 V.set=()=>{const at=p=>Object.keys(S.put).find(b=>S.put[b]==p),left=BITS.filter(b=>!S.put[b]);
  return`${say('밥상을 차려요','음식을 고른 다음 상의 빈자리를 눌러 놓거나, 끌어다 놓아요. 먹는 사람은 상의 아래쪽에 앉아요. 밥과 국, 수저는 어디에 놓을까요?')}
 <div class="in set"><div class="sang" id="sang">${Object.entries(POS).map(([p,[x,y]])=>{const b=at(p);return b?`<button class="pl" data-a="back" data-v="${b}" style="left:${x}%;top:${y}%;width:${WD(p)}%" aria-label="${bitName(b)} 다시 들기">${bitPic(b)}</button>`:`<button class="ring" data-a="spot" data-v="${p}" data-spot="${p}" data-f="p${p}" style="left:${x}%;top:${y}%;width:21%" aria-label="${p in{rice:1,soup:1,spoon:1}?'앞줄':'뒷줄'} 빈자리"></button>`}).join('')}</div>
 <div><p class="say ${S.err?'bad':''}" role="status">${S.msg||'놓을 음식을 골라요.'}</p>${left.length?`<div class="bits">${left.map(b=>`<button data-bit="${b}" data-f="b${b}" aria-pressed="${S.hold==b}">${bitPic(b)}${bitName(b)}</button>`).join('')}</div>`:'<button class="go" data-a="finish" data-f="fin">잘 먹겠습니다!</button>'}</div></div>`};
-function place(b,p){const fix={rice:'밥이나 한 그릇 음식은 먹는 사람의 왼쪽 앞에 놓아요.',soup:'국은 밥의 오른쪽에 놓아요.',spoon:'수저는 국의 오른쪽에 놓아요.'};S.err=0;sfx((fix[b]?b!=p:fix[p])?'bad':Object.keys(S.put).length==6?'done':'plate');
+function place(b,p,at){const fix={rice:'밥이나 한 그릇 음식은 먹는 사람의 왼쪽 앞에 놓아요.',soup:'국은 밥의 오른쪽에 놓아요.',spoon:'수저는 국의 오른쪽에 놓아요.'};S.err=0;sfx((fix[b]?b!=p:fix[p])?'bad':Object.keys(S.put).length==6?'done':'plate');
  if(fix[b]?b!=p:fix[p]){S.err=1;S.msg=fix[b]||'앞줄에는 밥과 국, 수저를 놓아요. 반찬과 후식은 뒷줄에 놓아요.'}
- else{S.put[b]=p;S.hold=null;S.msg=Object.keys(S.put).length==7?'<b>한 상이 차려졌어요!</b> 우리나라 밥상차림대로 잘 놓았어요.':`${jo(bitName(b),'을','를')} 놓았어요.`}draw()}
+ else{const o=app.querySelector(`[data-bit="${b}"] svg`);FLY={to:`.set .pl[data-v="${b}"]`,r:at||rectOf(o),ms:at?260:420};S.put[b]=p;S.hold=null;S.msg=Object.keys(S.put).length==7?'<b>한 상이 차려졌어요!</b> 우리나라 밥상차림대로 잘 놓았어요.':`${jo(bitName(b),'을','를')} 놓았어요.`}draw()}
 /* 5. 완성 */
 const BITE={짠맛:'짭조름해요. 밥과 함께 먹으니 간이 딱 맞아요.',단맛:'은은하게 달콤해요. 혀끝부터 기분이 좋아져요.',신맛:'새콤해요! 침이 고이고 입맛이 돌아요.',감칠맛:'입안에 오래 남는 깊은 맛, 감칠맛이에요.',쓴맛:'쌉쌀해요. 천천히 씹으니 향이 올라와요.'};
 /* 구마씨 먹기: EA.b 지금 먹는 음식, EA.q 남은 음식 */
 let EA=null;const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const eatSay=()=>{if(!EA||!EA.b)return'구마씨가 숟가락을 들었어요.';if(EA.end)return'<b>잘 먹었습니다!</b> 음식을 누르면 구마씨가 한 입 더 먹어요.';const i=info(EA.b);return`<b>${i.name}</b> ${i.t?i.t+'. '+BITE[i.t]:'담백해요. 꼭꼭 씹으면 은은한 단맛도 나요.'}`};
-function eatPose(t){const i=info(EA.b),l=i.look,deep=l.v=='rice'||l.v=='bowl',D=[312,deep?640:712],M=[322,452],s=x=>x<0?0:x>1?1:x*x*(3-2*x),up=s((t-.5)/.8)-s((t-1.75)/.7),dip=t<.5?Math.sin(t/.5*Math.PI)*12:0;
+const eatDish=()=>{$('#eDish').innerHTML=`<g transform="translate(297 276) scale(.83)">${dish(info(EA.b).look,EA.n[EA.b])}</g>`};
+function eatPose(t){if(t>.3&&!EA.pk){EA.pk=1;EA.n[EA.b]=(EA.n[EA.b]||0)+1;eatDish();const x=document.querySelector(`.end .pl[data-v="${EA.b}"]`);if(x)x.innerHTML=bitPic(EA.b)}const i=info(EA.b),l=i.look,deep=l.v=='rice'||l.v=='bowl',D=[312,deep?640:712],M=[322,452],s=x=>x<0?0:x>1?1:x*x*(3-2*x),up=s((t-.5)/.8)-s((t-1.75)/.7),dip=t<.5?Math.sin(t/.5*Math.PI)*12:0;
  const tx=D[0]+(M[0]-D[0])*up,ty=D[1]+(M[1]-D[1])*up+dip,m=t<1.5?s((t-.8)/.35):1-s((t-1.5)/.25),ch=t>1.75&&t<3.5?Math.sin((t-1.75)*11):null;
  $('#eFace').innerHTML=eatFace(m,ch,t>1.75);$('#eArm').innerHTML=eatArm(up,tx,ty,!deep,t>.3&&t<1.5?eatBit(l):'')}
-function eatServe(b){EA.b=b;EA.t=0;EA.q=EA.q.filter(x=>x!=b);EA.end=0;const i=info(b);
- $('#eDish').innerHTML=`<g transform="translate(297 276) scale(.83)">${dish(i.look)}</g>`;$('#say').innerHTML=eatSay();
+function eatServe(b){const old=EA.b;EA.b=b;EA.t=0;EA.pk=0;EA.n=EA.n||{};EA.q=EA.q.filter(x=>x!=b);EA.end=0;const e=$('#eDish');if(old&&old!=b&&e.firstChild&&!still()){const g=e.cloneNode(true);g.removeAttribute('id');e.after(g);gone(g,[{transform:'translate(0px,0px)',opacity:1},{transform:'translate(-150px,0px)',opacity:0}],340,{easing:'ease-in'});eatDish();mo(e,[{transform:'translate(170px,0px)',opacity:0},{transform:'translate(0px,0px)',opacity:1}],420,{delay:120,fill:'backwards'})}else eatDish();$('#say').innerHTML=eatSay();
  document.querySelectorAll('.end .pl').forEach(x=>x.classList.toggle('out',x.dataset.v==b))}
 function eatLoop(){cancelAnimationFrame(raf);let o=performance.now();const f=n=>{if(S.stage!='end'||!EA||!$('#eArm'))return;{const q=EA.t;EA.t+=Math.min(.1,(n-o)/1000);if(q<1.75&&EA.t>=1.75)sfx('bite')}o=n;
   if(EA.t>=3.9){if(EA.q.length)eatServe(EA.q[0]);else{EA.end=1;$('#say').innerHTML=eatSay();eatPose(3.9);return}}
   eatPose(EA.t);raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
-function eat(b){if(!EA)EA={q:SLOTS.map(x=>x[0])};if(b||!EA.b)eatServe(b||EA.q[0]);else{const t=EA.t,e=EA.end;eatServe(EA.b);EA.t=t;if(e){EA.end=1;$('#say').innerHTML=eatSay();return eatPose(3.9)}}
+function eat(b){if(!EA)EA={q:SLOTS.map(x=>x[0])};if(b||!EA.b)eatServe(b||EA.q[0]);else{const t=EA.t,e=EA.end;eatServe(EA.b);EA.t=t;EA.pk=t>.3;if(e){EA.end=1;$('#say').innerHTML=eatSay();return eatPose(3.9)}}
  if(still()){eatPose(1.3);return}eatLoop()}
 /* 4-1. 요리 대결 심사 */
 function score(){const c=check(S.plan),sh=SLOTS.map(([s])=>D(S.plan[s].id).shelf),o={};const rate=(b,l)=>({v:b+l.reduce((a,x)=>a+(x[1]?x[0]:0),0),up:l.filter(x=>x[1]).map(x=>x[2]),dn:l.filter(x=>!x[1]).map(x=>x[3])});
@@ -264,12 +296,12 @@ const A={
  care(e){const g=S.gd,k=g.evs[g.ei],c=CARE[k];if(e.v==c[1]){g.err=0;g.did=k;g.msg='<b>잘했어요!</b> '+c[2];g.beds.forEach(b=>b.st=[2,2,3,4][g.ei]);sfx(k=='dry'?'water':k=='weed'?'dig':'grow')}else{g.err=1;S.gm++;g.msg=c[3];sfx('bad')}draw()},
  later(){const g=S.gd;g.ei++;g.did='';g.msg='';sfx('grow');draw()},harvest(){S.stage='mart';draw(1)},toEnd(){S.stage='end';EA=null;draw(1)},home(){if(S.stage=='home')return;S.back=S.stage;S.stage='home';draw(1)},resume(){S.stage=S.back;S.back=null;draw(1)},again(){S=fresh();C=null;draw(1)},
  slot(e){S.slot=e.v;S.msg=null;draw()},
- pick(e){S.plan[S.slot]={id:e.id,m:e.v};S.msg=null;draw()},
+ pick(e){const o=app.querySelector(`[data-f="${e.id+e.v}"]`),n=S.plan[S.slot];S.plan[S.slot]={id:e.id,m:e.v};S.msg=null;if(!n||n.id!=e.id||n.m!=e.v)FLY={to:`.plan .pl[data-v="${S.slot}"]`,r:rectOf(o&&o.closest('.opt').querySelector('svg'))};draw()},
  next(){const k=SLOTS.findIndex(x=>x[0]==S.slot);S.slot=(SLOTS.slice(k+1).concat(SLOTS).find(([s])=>!S.plan[s])||SLOTS[k])[0];S.msg=null;draw()},
  advice(){S.adv=1;const a=advice();S.slot=a?a.s:S.slot;S.msg=a.txt;draw()},
  toMart(){toMart();S.stage=S.src=='farm'?'farm':'go';draw(1)},enter(){S.stage='mart';draw(1)},
  sel(e){S.sel=+e.v;draw();if(innerWidth<821)$('.look').scrollIntoView({block:'nearest'})},
- buy(){const k=S.q[S.qi],x=S.shelves[k][S.sel];if(x.ok){S.buy[k]=x;sfx('good')}else{x.no=1;sfx('bad');S.wrong.push({tag:x.tag,n:x.sp||PACK[k].t})}draw()},
+ buy(){const k=S.q[S.qi],x=S.shelves[k][S.sel];const im=app.querySelector('.look .big svg');if(x.ok){S.buy[k]=x;sfx('good');if(im&&!still()){const g=document.createElement('div');g.append(im.cloneNode(true));FLY={bag:g,r:rectOf(im)}}}else{FLY={no:'.look .big svg'};x.no=1;sfx('bad');S.wrong.push({tag:x.tag,n:x.sp||PACK[k].t})}draw()},
  other(){S.sel=null;draw();$('.mart').scrollIntoView({block:'center'})},
  nextShelf(){S.sel=null;const g=S.gs.includes(S.q[S.qi]);if(++S.qi>=S.q.length){S.stage='duel'}else if(g&&!S.gs.includes(S.q[S.qi]))S.stage='go';draw(1)},
  tool(e){const t=TL();if(e.v!=t){oops();C.msg=t=='cooker'&&e.v=='pot'?'냄비로도 밥을 지을 수 있지만 불 조절이 어려워요. 오늘은 밥 짓는 전용 도구를 써 봐요.':`${jo(TOOLS[e.v],'은','는')} ‘${info(SLOTS[S.ci][0]).way}’에 알맞지 않아요. 다시 골라요.`}else{C.ph='put';C.err=0;C.msg=t=='cooker'?'밥솥에 쌀을 안쳐요. 무엇을 먼저 넣을까요? 재료를 끌어다 넣거나 눌러서 넣어요.':'재료를 끌어다 넣거나 눌러서 넣어요. 무엇을 가장 먼저 넣을까요?'}draw()},
@@ -310,7 +342,7 @@ const drop=ev=>{if(!G||ev.pointerId!=G.id)return;const{g,b,mv,x,y}=G,d=b.dataset
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){g.remove();return add(d.drag)}
   g.style.left=x+'px';g.style.top=y+'px';const me=C;g.animate([{transform:'none'},{transform:`translate(${tx-x}px,${ty-y-40}px)`,offset:.75},{transform:`translate(${tx-x}px,${ty-y}px) scale(.8)`}],{duration:420,easing:'ease-in-out'}).onfinish=()=>{g.remove();if(C==me)add(d.drag)};
  }else{g.remove();if(!mv){S.hold=d.bit;S.err=0;S.msg=`${jo(bitName(d.bit),'을','를')} 어디에 놓을까요?`;return draw()}
-  const t=document.elementsFromPoint(ev.clientX,ev.clientY).find(e=>e.dataset&&e.dataset.spot);if(t)place(d.bit,t.dataset.spot)}};
+  const t=document.elementsFromPoint(ev.clientX,ev.clientY).find(e=>e.dataset&&e.dataset.spot);if(t)place(d.bit,t.dataset.spot,{left:ev.clientX-48,top:ev.clientY-36,width:96,height:72})}};
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 const h=window.claude&&window.claude.hot;
 if(h&&h.snapshot)h.snapshot(()=>S);

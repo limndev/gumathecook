@@ -6,6 +6,7 @@
 - `data.js`, `art.js`, `sound.js`, `app.js`, `style.css`, `gumassi-*.webp`, `logo.webp`: 원본 파일
 - `img/*.webp`: 상대 캐릭터, 재료, 음식, 도구 그림(구마씨 그림을 참고해 Canva AI 이미지 생성으로 만든 뒤 하나씩 잘라 배경을 투명하게 함)
 - `img/w_*.webp`: 요리하는 자세 그림. `w_캐릭터_s`는 젓기, `_m`은 무치기이고 끝 번호 0은 몸, 1~3은 몸에서 이어진 팔입니다. `w_rinse`는 과일 씻기, `w_cut`은 썰기, `w_eat0`~`3`과 `w_eats`는 먹는 장면의 몸과 팔, 숟가락입니다
+- `img/u_*.webp`: 음식을 걷어 낸 빈 접시. 먹는 장면에서 `art.js`의 `eaten()`이 이 접시 위에 먹고 남은 음식만 얹습니다. 음식 그림(`d_*`)을 바꾸면 `KEEP`의 둘레 좌표와 `u_*`도 함께 바꿔야 합니다
 - `python3 build.py`: 원본을 고친 뒤 `index.html`을 다시 만듭니다
 
 ## 자료에 대하여
