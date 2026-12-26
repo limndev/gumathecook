@@ -225,7 +225,7 @@ let EA=null;const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matche
 const eatSay=()=>{if(!EA||!EA.b)return'구마씨가 숟가락을 들었어요.';if(EA.end)return'<b>잘 먹었습니다!</b> 음식을 누르면 구마씨가 한 입 더 먹어요.';const i=info(EA.b);return`<b>${i.name}</b> ${i.t?i.t+'. '+BITE[i.t]:'담백해요. 꼭꼭 씹으면 은은한 단맛도 나요.'}`};
 function eatPose(t){const i=info(EA.b),l=i.look,deep=l.v=='rice'||l.v=='bowl',D=[312,deep?640:712],M=[322,452],s=x=>x<0?0:x>1?1:x*x*(3-2*x),up=s((t-.5)/.8)-s((t-1.75)/.7),dip=t<.5?Math.sin(t/.5*Math.PI)*12:0;
  const tx=D[0]+(M[0]-D[0])*up,ty=D[1]+(M[1]-D[1])*up+dip,m=t<1.5?s((t-.8)/.35):1-s((t-1.5)/.25),ch=t>1.75&&t<3.5?Math.sin((t-1.75)*11):null;
- $('#eFace').innerHTML=eatFace(m,ch,t>1.75);$('#eArm').innerHTML=eatArm(tx,ty,!deep,t>.3&&t<1.5?eatBit(l):'')}
+ $('#eFace').innerHTML=eatFace(m,ch,t>1.75);$('#eArm').innerHTML=eatArm(up,tx,ty,!deep,t>.3&&t<1.5?eatBit(l):'')}
 function eatServe(b){EA.b=b;EA.t=0;EA.q=EA.q.filter(x=>x!=b);EA.end=0;const i=info(b);
  $('#eDish').innerHTML=`<g transform="translate(297 276) scale(.83)">${dish(i.look)}</g>`;$('#say').innerHTML=eatSay();
  document.querySelectorAll('.end .pl').forEach(x=>x.classList.toggle('out',x.dataset.v==b))}

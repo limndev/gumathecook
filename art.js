@@ -119,11 +119,11 @@ function cutArt(sp,n,arms){const k=VN[sp],w=a=>a.map(([x,y,q])=>spc('p_'+k,x,y,6
  let g=el(450,404,270,8,'#7A3410','opacity=".3"')+narrow(ink(pa('M210 350H690L720 394H180Z','#EBC588')+pa('M180 394H720V408H180Z','#B9823F'))+ln('M240 362H660M226 382H676','#DDB06C',2));
  g+=n==0?el(400,378,50,7,'#9A6A30','opacity=".5"')+spr('v_'+k,400,384,112,96):n==1?half(384)+half(474):n==2?half(384)+w([[462,346,-12],[504,358,10],[456,374,4]]):w([[366,344,-14],[430,340,8],[492,344,-6],[396,374,6],[458,376,-10],[518,374,12]]);
  return g+arms[1]}
-/* 구마씨가 먹는 장면. 얼굴·팔 좌표는 구마씨 원본 그림(644x820) 기준 */
+/* 구마씨가 먹는 장면. 몸(w_eat0), 몸에서 이어진 팔(w_eat1 내린 팔, 2 굽혀 올린 팔, 3 입에 댄 팔), 숟가락(w_eats). 좌표는 구마씨 원본 그림(644x820) 기준 */
 const SKIN='#904459',INK='#2B1218';
 const eatScene=(food)=>{const tb=pa('M-3000 318H4000V402H-3000Z','#D8742A')+pa('M-3000 318H4000V328H-3000Z','#F0A258');
- return`<svg class="eat" viewBox="100 0 560 400" role="img" aria-label="밥상에 앉아 음식을 맛있게 먹는 구마씨"><defs><mask id="em"><rect width="644" height="820" fill="#fff"/><path d="M0 250H98V420H87V600H0ZM40 130H158V245H40Z" fill="#000"/></mask></defs>
- <g transform="translate(223 2) scale(.488)"><image href="${CHEF}" width="644" height="820" mask="url(#em)"/><g id="eFace"></g></g>${tb}<g id="eDish">${food}</g><g id="eArm" transform="translate(223 2) scale(.488)"></g></svg>`};
+ return`<svg class="eat" viewBox="100 0 560 400" role="img" aria-label="밥상에 앉아 음식을 맛있게 먹는 구마씨"><defs><clipPath id="eTb"><path d="M-400 -100H1200V648H-400Z"/></clipPath></defs>
+ <g transform="translate(223 2) scale(.488)">${wim('eat0','x="-60"')}<g id="eFace"></g></g>${tb}<g id="eDish">${food}</g><g id="eArm" transform="translate(223 2) scale(.488)"></g></svg>`};
 /* m: 입 벌림 0~1, chew: 씹는 정도 -1~1 또는 null, joy: 웃는 눈 */
 function eatFace(m,chew,joy){let g='';
  if(joy)g+=[[231,328],[429,328]].map(([x,y])=>`<rect x="${x-54}" y="${y-29}" width="108" height="58" rx="14" fill="${SKIN}"/>`+ln(`M${x-36} ${y+12}Q${x} ${y-30} ${x+36} ${y+12}`,'#1F2A5C',13)).join('');
@@ -132,14 +132,11 @@ function eatFace(m,chew,joy){let g='';
  else if(chew!=null){const q=chew*5;g+=[[226,1],[426,-1]].map(([x,s])=>el(x,432+q*.5,36+q,31,'#A0506A')+ln(`M${x-s*28} ${418+q}q${-s*9} 16 ${s*3} 32`,INK,4)).join('')+pa(`M292 ${444+q}Q326 ${424+q} 360 ${444+q}Q326 ${470-q} 292 ${444+q}Z`,'#7E3A24',`stroke="${INK}" stroke-width="5" stroke-linejoin="round"`)+ln(`M296 ${445+q}Q326 ${452+q} 356 ${445+q}`,INK,4)}
  else if(joy)g+=pa('M280 432Q326 448 372 432Q360 482 326 482Q292 482 280 432Z','#7E3A24',`stroke="${INK}" stroke-width="5" stroke-linejoin="round"`)+pa('M296 442Q326 451 356 442Q348 468 326 468Q304 468 296 442Z','#D9626A');
  return g}
-/* tx,ty: 숟가락(젓가락) 끝, bit: 집은 음식 */
-function eatArm(tx,ty,stick,bit){const hx=tx-138,hy=ty+26,d=`M124 548Q58 ${Math.max(600,hy+40)} ${hx-24} ${hy+10}`;
- let g=ln(d,INK,84)+ln(d,'#FFF9F4',73);
- if(stick)g+=ln(`M${hx-34} ${hy-2}L${tx-4} ${ty-7}M${hx-30} ${hy+18}L${tx-4} ${ty+7}`,INK,13)+ln(`M${hx-34} ${hy-2}L${tx-4} ${ty-7}M${hx-30} ${hy+18}L${tx-4} ${ty+7}`,'#C98A4B',7);
- else g+=ln(`M${hx-30} ${hy+12}L${tx-26} ${ty+6}`,INK,18)+ln(`M${hx-30} ${hy+12}L${tx-26} ${ty+6}`,'#C98A4B',11)+el(tx,ty+3,37,18,'#C98A4B',`stroke="${INK}" stroke-width="5"`)+el(tx,ty,27,10,'#A9682F');
- if(bit)g+=`<g transform="translate(${tx} ${ty-(stick?0:8)})">${bit}</g>`;
- g+=el(hx,hy,35,33,SKIN,`stroke="${INK}" stroke-width="6"`)+ln(`M${hx+6} ${hy-14}q20 2 25 12M${hx+8} ${hy+3}q16 1 22 8`,INK,4);
- return g}
+/* up: 0 그릇 ~ 1 입, tx,ty: 숟가락(젓가락) 끝이 향하는 곳, bit: 집은 음식. 팔은 그림 세 장을 바꿔 가며 조금씩 옮기고, 도구는 늘 곧은 채 손에서 돌아감 */
+const EH=[[114,672],[99,455],[93,434]];
+function eatArm(up,tx,ty,stick,bit){const n=up<.3?0:up<.93?1:2,y=n==0?-up*50:n==1?(.93-up)*150:0,x=n==2?8:n==1?8*up:0,[hx,hy]=EH[n],r=Math.atan2(ty-hy-y,tx-hx-x)*180/Math.PI,L=208;
+ return`<g transform="translate(${x} ${y})"><g transform="rotate(${r} ${hx} ${hy})">${stick?[INK,'#D9A05E'].map((c,i)=>ln(`M${hx-28} ${hy-7}L${hx+L+6} ${hy-3}M${hx-28} ${hy+9}L${hx+L+6} ${hy+5}`,c,i?6:12)).join(''):`<use href="#i-w_eats" x="${hx+22}" y="${hy-29}" width="${L+20}" height="58"/>`}
+ ${bit?`<g transform="translate(${hx+L-(stick?0:22)} ${hy-(stick?0:6)}) rotate(${-r})">${bit}</g>`:''}</g></g><g ${n?'clip-path="url(#eTb)"':''}><g transform="translate(${x} ${y})">${wim('eat'+(n+1),'x="-60" y="380"')}</g></g>`}
 const EB={bibim:'spinach',tteokguk:'tteok',spag:'noodle',omu:'yolk',udon:'noodle',inari:'yubu',oyako:'chickC',jjajang:'noodle',fried:'yolk',cabsoup:'cabbage',musoup:'mu',kimsoup:'kimchi',pyosoup:'shiitake',cream:'button',miso:'tofu',fish:'mackC',pork:'porkC',dak:'chickC',egg:'butter',tofu:'tofuC',hamburg:'pattyC',cutlet:'cutC',tangsu:'crisp',mapa:'tofu',tomegg:'tomato',namul:'dora',spin:'spinach',pyogo:'shiitake',lotus:'lotus',salad:'lettuce',kimchi:'kimchi',chicory:'chicory',gim:'gim',fishcake:'fishcake',japchae:'dangmyeon',pear:'pear',apple:'apple',yogurt:'acube',goguma:'gcoin'};
 const eatBit=l=>l.v=='rice'?pa('M-27 4Q-24 -24 0 -25Q24 -24 27 4Q0 12 -27 4Z',l.p,'stroke="#3A1512" stroke-width="4"')+[[-10,-8],[4,-14],[12,-4],[-2,-2]].map(([x,y])=>el(x,y,5,2.4,dk(l.p,.15))).join(''):spc('p_'+(l.k=='d_gogumaT'?'mattang':l.k=='d_fishT'?'crisp':l.k=='d_pyogoJ'?'jeon':EB[l.id]),0,-6,58);
 /* 우리 학교 텃밭 (900x440). beds: [작물, 자란 정도 0~4, 심었는지], ev: 지금 생긴 일 */
