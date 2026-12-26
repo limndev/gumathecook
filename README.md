@@ -4,6 +4,7 @@
 
 - `index.html`: 완성된 앱(이 파일 하나로 실행됩니다)
 - `data.js`, `art.js`, `sound.js`, `app.js`, `style.css`, `gumassi-*.webp`, `logo.webp`: 원본 파일
+- `img/*.webp`: 상대 캐릭터, 재료, 음식, 도구 그림(구마씨 그림을 참고해 Canva AI 이미지 생성으로 만든 뒤 하나씩 잘라 배경을 투명하게 함)
 - `python3 build.py`: 원본을 고친 뒤 `index.html`을 다시 만듭니다
 
 ## 자료에 대하여
