@@ -134,3 +134,4 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}main{
 /* 며칠이 지나갈 때 텃밭에 밤이 지나감 */
 .night{position:absolute;inset:0;z-index:3;background:#1B2150;opacity:0;pointer-events:none}
 main{overflow-x:clip}
+.opt.dup{opacity:.55}.opt.dup h3 small{font:500 13px 'Noto Sans KR',sans-serif;color:var(--sub)}.opt.dup button{cursor:not-allowed}
